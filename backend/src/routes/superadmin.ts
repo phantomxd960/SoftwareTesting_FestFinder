@@ -1,10 +1,20 @@
 import { Router } from "express";
-import { db, usersTable, adminProfilesTable, collegesTable, eventsTable, registrationsTable, studentProfilesTable } from "@workspace/db";
-import { eq, count, inArray, gte } from "drizzle-orm";
+import { db, usersTable, adminProfilesTable, collegesTable, eventsTable, registrationsTable, sessionsTable } from "@workspace/db";
+import { eq, and, count, gte, sql } from "drizzle-orm";
 import { getSessionUser } from "../lib/auth.js";
 import { sendCollegeApprovalEmail } from "../lib/mail.js";
 
 const router = Router();
+
+/** The user with this id if it is a college admin account, else null. */
+async function findCollegeAdmin(id: number) {
+  const [u] = await db
+    .select()
+    .from(usersTable)
+    .where(and(eq(usersTable.id, id), eq(usersTable.role, "college_admin")))
+    .limit(1);
+  return u ?? null;
+}
 
 // Middleware: super admin check
 router.use(async (req, res, next) => {
@@ -55,8 +65,7 @@ router.put("/admins/:adminId/approve", async (req, res, next) => {
     const adminId = parseInt(req.params.adminId);
     if (isNaN(adminId)) return res.status(400).json({ error: "Invalid admin ID" });
 
-    const admins = await db.select().from(usersTable).where(eq(usersTable.id, adminId)).limit(1);
-    if (!admins.length) return res.status(404).json({ error: "Admin not found" });
+    if (!(await findCollegeAdmin(adminId))) return res.status(404).json({ error: "Admin not found" });
 
     // Create or find the college
     const adminProfile = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, adminId)).limit(1);
@@ -65,7 +74,7 @@ router.put("/admins/:adminId/approve", async (req, res, next) => {
     let collegeId: number;
     let collegeName = adminProfile[0].collegeName;
 
-    let college = await db.select().from(collegesTable).where(eq(collegesTable.name, collegeName)).limit(1);
+    let college = await db.select().from(collegesTable).where(sql`lower(${collegesTable.name}) = ${collegeName.toLowerCase()}`).limit(1);
     if (!college.length) {
       const [created] = await db.insert(collegesTable).values({ name: collegeName, status: "active" }).returning();
       if (!created) throw new Error("Failed to create college");
@@ -111,8 +120,11 @@ router.put("/admins/:adminId/reject", async (req, res, next) => {
   try {
     const adminId = parseInt(req.params.adminId);
     if (isNaN(adminId)) return res.status(400).json({ error: "Invalid admin ID" });
+    // Only college admin accounts can be rejected (not students or the super admin)
+    if (!(await findCollegeAdmin(adminId))) return res.status(404).json({ error: "Admin not found" });
 
     await db.update(usersTable).set({ status: "rejected", updatedAt: new Date() }).where(eq(usersTable.id, adminId));
+    await db.delete(sessionsTable).where(eq(sessionsTable.userId, adminId));
 
     const updated = await db.select().from(usersTable).where(eq(usersTable.id, adminId)).limit(1);
     const profile = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, adminId)).limit(1);
@@ -139,8 +151,12 @@ router.put("/admins/:adminId/suspend", async (req, res, next) => {
   try {
     const adminId = parseInt(req.params.adminId);
     if (isNaN(adminId)) return res.status(400).json({ error: "Invalid admin ID" });
+    // Only college admin accounts can be suspended (not students or the super admin)
+    if (!(await findCollegeAdmin(adminId))) return res.status(404).json({ error: "Admin not found" });
 
     await db.update(usersTable).set({ status: "suspended", updatedAt: new Date() }).where(eq(usersTable.id, adminId));
+    // End the admin's open sessions immediately
+    await db.delete(sessionsTable).where(eq(sessionsTable.userId, adminId));
 
     const updated = await db.select().from(usersTable).where(eq(usersTable.id, adminId)).limit(1);
     const profile = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, adminId)).limit(1);
@@ -190,7 +206,7 @@ router.get("/colleges", async (_req, res, next) => {
     const result = await Promise.all(
       colleges.map(async (college) => {
         const admins = await db
-          .select({ name: usersTable.fullName })
+          .select({ id: usersTable.id, name: usersTable.fullName, status: usersTable.status })
           .from(adminProfilesTable)
           .innerJoin(usersTable, eq(adminProfilesTable.userId, usersTable.id))
           .where(eq(adminProfilesTable.collegeId, college.id))
@@ -200,6 +216,9 @@ router.get("/colleges", async (_req, res, next) => {
           name: college.name,
           status: college.status,
           adminName: admins.length ? admins[0].name : null,
+          // Lets the console suspend the college's admin account
+          adminId: admins.length ? admins[0].id : null,
+          adminStatus: admins.length ? admins[0].status : null,
           createdAt: college.createdAt.toISOString(),
         };
       })

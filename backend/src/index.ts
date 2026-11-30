@@ -1,6 +1,5 @@
 import "./env";
 
-console.log("DATABASE_URL:", process.env.DATABASE_URL);
 import app from "./app";
 console.log("Server starting...");
 

@@ -12,6 +12,8 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
+// Behind a reverse proxy (HTTPS terminated there) req.secure follows X-Forwarded-Proto
+app.set("trust proxy", process.env.TRUST_PROXY === "true" ? 1 : false);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -38,8 +40,25 @@ if (frontendDist) {
   });
 }
 
+// Unknown API routes: JSON 404 (Express would send an HTML page)
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
 // Global error handler
-app.use((err: any, req: any, res: any, next: any) => {
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // Client mistakes reported by middleware are 4xx, not server errors
+  if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "Malformed JSON in request body" });
+  if (err?.type === "entity.too.large" || err?.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({ error: "Request or file is too large" });
+  }
+  if (err?.name === "MulterError" || err?.code === "INVALID_FILE_TYPE") {
+    return res.status(400).json({ error: err.message || "Invalid upload" });
+  }
+  // Unique-constraint race (e.g. the same request sent twice at once)
+  if (err?.cause?.code === "23505" || err?.code === "23505") {
+    return res.status(409).json({ error: "This record already exists" });
+  }
   console.error("Unhandled error:", err);
   res.status(500).json({ error: "Internal Server Error" });
 });

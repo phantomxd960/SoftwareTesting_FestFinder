@@ -1,6 +1,14 @@
 import { Router } from "express";
 import { db, usersTable, studentProfilesTable, adminProfilesTable, collegesTable, sessionsTable, loginAttemptsTable } from "@workspace/db";
-import { eq, and, gt, desc } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
+import {
+  studentSignupSchema,
+  adminSignupSchema,
+  otpSchema,
+  emailSchema,
+  firstError,
+  isTrustedPhoneEmailUrl,
+} from "../lib/validation.js";
 import {
   hashPassword,
   verifyPassword,
@@ -64,6 +72,22 @@ async function recordFailedAttempt(email: string, ip: string | undefined) {
   }
 }
 
+/** Too many wrong OTPs: refuse further checks and invalidate the current code. */
+async function otpLocked(userId: number, email: string, ip: string | undefined) {
+  if (await checkLoginAttempts(email, ip)) return false;
+  await db.update(usersTable).set({ emailVerifyToken: null, emailVerifyExpiry: null }).where(eq(usersTable.id, userId));
+  return true;
+}
+
+/** Case-insensitive email match (older rows may contain upper-case letters). */
+const emailIs = (email: string) => sql`lower(${usersTable.email}) = ${email.toLowerCase()}`;
+
+/** Email from a request body, trimmed and lower-cased; null if malformed. */
+function parseEmail(value: unknown) {
+  const r = emailSchema.safeParse(value);
+  return r.success ? r.data : null;
+}
+
 async function clearLoginAttempts(email: string) {
   try {
     const today = new Date().toISOString().split('T')[0];
@@ -116,12 +140,11 @@ authRouter.get("/me", async (req, res, next) => {
 // POST /api/auth/student/signup
 authRouter.post("/student/signup", async (req, res, next) => {
   try {
-    const { fullName, contactNumber, collegeId, collegeEmail, collegeIdNumber } = req.body;
-    if (!fullName || !collegeId || !collegeEmail || !collegeIdNumber) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
+    const parsed = studentSignupSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
+    const { fullName, contactNumber, collegeId, collegeEmail, collegeIdNumber } = parsed.data;
 
-    const existing = await db.select().from(usersTable).where(eq(usersTable.email, collegeEmail)).limit(1);
+    const existing = await db.select().from(usersTable).where(emailIs(collegeEmail)).limit(1);
     if (existing.length) return res.status(409).json({ error: "Email already registered" });
 
     // Verify college exists and is active
@@ -164,33 +187,10 @@ authRouter.post("/student/signup", async (req, res, next) => {
   }
 });
 
-// GET /api/auth/verify-email
-authRouter.get("/verify-email", async (req, res, next) => {
-  try {
-    const { token } = req.query as { token: string };
-    if (!token) return res.status(400).json({ error: "Token required" });
-
-    const users = await db.select().from(usersTable).where(eq(usersTable.emailVerifyToken, token)).limit(1);
-    if (!users.length) return res.status(400).json({ error: "Invalid verification token" });
-
-    const user = users[0];
-    if (user.emailVerifyExpiry && user.emailVerifyExpiry < new Date()) {
-      return res.status(400).json({ error: "Verification token has expired" });
-    }
-
-    await db.update(usersTable).set({
-      emailVerified: true,
-      status: "active",
-      emailVerifyToken: null,
-      emailVerifyExpiry: null,
-      updatedAt: new Date(),
-    }).where(eq(usersTable.id, user.id));
-
-    return res.json({ message: "Email verified successfully! You can now log in." });
-  } catch (err) {
-    next(err);
-  }
-});
+// The former GET /api/auth/verify-email?token=<otp> route was removed: it took
+// only the 6-digit code (guessable, no attempt limit, no email) and set the
+// account to "active", which let a pending admin skip super admin approval.
+// Emails are verified through the student/admin verify-otp routes.
 
 // POST /api/auth/student/login
 authRouter.post("/student/login", async (req, res, next) => {
@@ -241,57 +241,38 @@ authRouter.post("/student/login", async (req, res, next) => {
 // POST /api/auth/admin/signup
 authRouter.post("/admin/signup", async (req, res, next) => {
   try {
-    const { fullName, email, collegeName, contactNumber, designation } = req.body;
-  if (!fullName || !email || !collegeName || !contactNumber) {
-    return res.status(400).json({ error: "Missing required fields" });
-  }
+    const parsed = adminSignupSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
+    const { fullName, email, collegeName, contactNumber, designation } = parsed.data;
 
-  const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
-  if (existing.length) {
-    const u = existing[0];
-    if (u.role === "student") {
-      return res.status(409).json({ error: "Email is already registered as a Student." });
+    // An email can hold only one account. An unverified application is NOT
+    // overwritten: its owner finishes it by logging in (a new OTP is sent).
+    const existing = await db.select().from(usersTable).where(emailIs(email)).limit(1);
+    if (existing.length) {
+      const u = existing[0];
+      if (u.role === "student") return res.status(409).json({ error: "Email is already registered as a Student." });
+      return res.status(409).json({ error: "An application with this email already exists. Log in to continue." });
     }
-    if (u.role === "college_admin" && u.status === "active") {
-      return res.status(409).json({ error: "This admin account is already approved and active." });
-    }
-    if (u.role === "college_admin" && u.emailVerified) {
-       return res.status(409).json({ error: "Email already registered and verified." });
-    }
-    
-    // If they exist but are NOT verified, we will just update their record and resend the OTP below.
-  }
 
-  // Check if college already has an admin (only if it's a different user or new signup)
-  const existingAdmins = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.collegeName, collegeName));
-  // Filter out the current unverified user from existingAdmins check
-  const activeAdminsForCollege = existingAdmins.filter(a => !existing.length || a.userId !== existing[0].id);
-  if (activeAdminsForCollege.length) return res.status(409).json({ error: "This college already has an admin registered" });
+    // Only one admin per college. Names are compared ignoring case and extra
+    // spaces; rejected applications do not block the college.
+    const sameCollege = await db
+      .select({ id: adminProfilesTable.id })
+      .from(adminProfilesTable)
+      .innerJoin(usersTable, eq(adminProfilesTable.userId, usersTable.id))
+      .where(
+        and(
+          sql`lower(regexp_replace(trim(${adminProfilesTable.collegeName}), '\\s+', ' ', 'g')) = ${collegeName.toLowerCase()}`,
+          sql`${usersTable.status} <> 'rejected'`,
+        ),
+      )
+      .limit(1);
+    if (sameCollege.length) return res.status(409).json({ error: "This college already has an admin registered" });
 
-  const passwordHash = hashPassword(generateToken(16)); // Dummy password
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiry = new Date(Date.now() + 10 * 60 * 1000);
+    const passwordHash = hashPassword(generateToken(16)); // not used: login is by OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiry = new Date(Date.now() + 10 * 60 * 1000);
 
-  let userId: number;
-
-  if (existing.length) {
-    // Update existing unverified user
-    await db.update(usersTable).set({
-      fullName,
-      contactNumber,
-      emailVerifyToken: otp,
-      emailVerifyExpiry: expiry,
-      updatedAt: new Date()
-    }).where(eq(usersTable.id, existing[0].id));
-    userId = existing[0].id;
-    
-    // Update admin profile
-    await db.update(adminProfilesTable).set({
-      collegeName,
-      designation: designation || null,
-    }).where(eq(adminProfilesTable.userId, userId));
-  } else {
-    // Create new user
     const [user] = await db.insert(usersTable).values({
       email,
       passwordHash,
@@ -303,16 +284,9 @@ authRouter.post("/admin/signup", async (req, res, next) => {
       emailVerifyToken: otp,
       emailVerifyExpiry: expiry,
     }).returning();
-    
     if (!user) throw new Error("Failed to create admin user");
-    userId = user.id;
 
-    await db.insert(adminProfilesTable).values({
-      userId,
-      collegeName,
-      designation: designation || null,
-    });
-  }
+    await db.insert(adminProfilesTable).values({ userId: user.id, collegeName, designation });
 
   try {
     await sendOTP(email, otp);
@@ -328,10 +302,10 @@ authRouter.post("/admin/signup", async (req, res, next) => {
 // POST /api/auth/admin/send-otp
 authRouter.post("/admin/send-otp", async (req, res, next) => {
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: "Email is required" });
+    const email = parseEmail(req.body?.email);
+    if (!email) return res.status(400).json({ error: "A valid email is required" });
 
-    const users = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    const users = await db.select().from(usersTable).where(emailIs(email)).limit(1);
     if (!users.length) {
       return res.status(404).json({ error: "No admin account found with this email." });
     }
@@ -369,14 +343,18 @@ authRouter.post("/admin/send-otp", async (req, res, next) => {
 // POST /api/auth/admin/verify-otp
 authRouter.post("/admin/verify-otp", async (req, res, next) => {
   try {
-    const { email, otp } = req.body;
-    if (!email || !otp) return res.status(400).json({ error: "Email and OTP are required" });
+    const parsed = otpSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: "Email and a 6-digit OTP are required" });
+    const { email, otp } = parsed.data;
 
-    const users = await db.select().from(usersTable).where(and(eq(usersTable.email, email), eq(usersTable.role, "college_admin"))).limit(1);
+    const users = await db.select().from(usersTable).where(and(emailIs(email), eq(usersTable.role, "college_admin"))).limit(1);
     if (!users.length) return res.status(404).json({ error: "Admin account not found" });
 
     const user = users[0];
-    if (user.emailVerifyToken !== otp) {
+    if (await otpLocked(user.id, email, req.ip)) {
+      return res.status(429).json({ error: "Too many wrong codes. Please try again tomorrow." });
+    }
+    if (!user.emailVerifyToken || user.emailVerifyToken !== otp) {
       await recordFailedAttempt(email, req.ip);
       return res.status(401).json({ error: "Invalid OTP" });
     }
@@ -396,6 +374,8 @@ authRouter.post("/admin/verify-otp", async (req, res, next) => {
       return res.status(401).json({ error: "Email verified successfully! However, your account is still pending Super Admin approval." });
     }
     if (user.status === "rejected") return res.status(401).json({ error: "Your account request has been rejected." });
+    if (user.status === "suspended") return res.status(401).json({ error: "Your account has been suspended." });
+    if (user.status !== "active") return res.status(401).json({ error: "Your account is not active." });
 
     const token = await createSession(user.id);
     setSessionCookie(res, token);
@@ -519,8 +499,14 @@ authRouter.post("/logout", async (req, res, next) => {
 // POST /api/auth/phone-email/verify
 authRouter.post("/phone-email/verify", async (req, res, next) => {
   try {
-    const { user_json_url } = req.body;
+    const { user_json_url } = req.body ?? {};
     if (!user_json_url) return res.status(400).json({ error: "user_json_url is required" });
+    // The server logs in whatever email the downloaded JSON names, so it must
+    // only ever download from phone.email itself (otherwise: SSRF and login as
+    // any user by hosting a fake JSON file).
+    if (!isTrustedPhoneEmailUrl(user_json_url)) {
+      return res.status(400).json({ error: "Untrusted verification URL" });
+    }
 
     const data = await new Promise<string>((resolve, reject) => {
       https.get(user_json_url, (res) => {
@@ -566,6 +552,9 @@ authRouter.post("/phone-email/verify", async (req, res, next) => {
       user = created;
     } else {
       user = users[0];
+      // phone.email sign-in is a student feature; admins use the admin OTP login.
+      if (user.role !== "student") return res.status(403).json({ error: "This sign-in is for students only." });
+      if (user.status !== "active") return res.status(401).json({ error: "Your account is not active." });
       // Sync phone number if it's available and not set
       if (user_phone_number && !user.contactNumber) {
         await db.update(usersTable).set({ contactNumber: user_phone_number }).where(eq(usersTable.id, user.id));
@@ -589,10 +578,10 @@ authRouter.post("/phone-email/verify", async (req, res, next) => {
 // POST /api/auth/student/send-otp
 authRouter.post("/student/send-otp", async (req, res, next) => {
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: "Email is required" });
+    const email = parseEmail(req.body?.email);
+    if (!email) return res.status(400).json({ error: "A valid email is required" });
 
-    const users = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    const users = await db.select().from(usersTable).where(emailIs(email)).limit(1);
     if (!users.length) {
       return res.status(404).json({ error: "No account found with this email. Please sign up first." });
     }
@@ -630,14 +619,22 @@ authRouter.post("/student/send-otp", async (req, res, next) => {
 // POST /api/auth/student/verify-otp
 authRouter.post("/student/verify-otp", async (req, res, next) => {
   try {
-    const { email, otp } = req.body;
-    if (!email || !otp) return res.status(400).json({ error: "Email and OTP are required" });
+    const parsed = otpSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: "Email and a 6-digit OTP are required" });
+    const { email, otp } = parsed.data;
 
-    const users = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    const users = await db.select().from(usersTable).where(emailIs(email)).limit(1);
     if (!users.length) return res.status(404).json({ error: "User not found" });
 
     const user = users[0];
-    if (user.emailVerifyToken !== otp) {
+    // This route logs in students only. Without this check an admin awaiting
+    // approval (or suspended) could redeem an admin OTP here and get a session.
+    if (user.role !== "student") return res.status(403).json({ error: "This login is for students only." });
+
+    if (await otpLocked(user.id, email, req.ip)) {
+      return res.status(429).json({ error: "Too many wrong codes. Please try again tomorrow." });
+    }
+    if (!user.emailVerifyToken || user.emailVerifyToken !== otp) {
       await recordFailedAttempt(email, req.ip);
       return res.status(401).json({ error: "Invalid OTP" });
     }
@@ -645,13 +642,13 @@ authRouter.post("/student/verify-otp", async (req, res, next) => {
     if (user.emailVerifyExpiry && user.emailVerifyExpiry < new Date()) {
       return res.status(401).json({ error: "OTP has expired" });
     }
+    if (user.status !== "active") return res.status(401).json({ error: "Your account is not active." });
 
-    // Clear OTP and verify email if not already
+    // Clear the OTP and mark the email as verified (the account status is not changed here)
     await db.update(usersTable).set({
       emailVerifyToken: null,
       emailVerifyExpiry: null,
       emailVerified: true,
-      status: "active",
     }).where(eq(usersTable.id, user.id));
 
     const token = await createSession(user.id);

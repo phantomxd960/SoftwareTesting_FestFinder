@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, bookmarksTable, eventsTable, collegesTable, registrationsTable, reviewsTable } from "@workspace/db";
-import { eq, and, count, avg } from "drizzle-orm";
+import { eq, and, ne, count, avg } from "drizzle-orm";
 import { getSessionUser } from "../lib/auth.js";
 
 const router = Router();
@@ -33,7 +33,7 @@ router.get("/", async (req, res, next) => {
 
     const now = new Date();
     const result = await Promise.all(bookmarks.map(async (event) => {
-      const [countRow] = await db.select({ count: count() }).from(registrationsTable).where(eq(registrationsTable.eventId, event.id));
+      const [countRow] = await db.select({ count: count() }).from(registrationsTable).where(and(eq(registrationsTable.eventId, event.id), ne(registrationsTable.status, "rejected")));
       const [avgRow] = await db.select({ avg: avg(reviewsTable.rating) }).from(reviewsTable).where(eq(reviewsTable.eventId, event.id));
       const [reviewCountRow] = await db.select({ count: count() }).from(reviewsTable).where(eq(reviewsTable.eventId, event.id));
       return {
@@ -70,6 +70,10 @@ router.post("/:eventId", async (req, res, next) => {
 
     const eventId = parseInt(req.params.eventId);
     if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
+
+    // Unknown event: 404 instead of a foreign-key error (500)
+    const [event] = await db.select({ id: eventsTable.id }).from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1);
+    if (!event) return res.status(404).json({ error: "Event not found" });
 
     await db.insert(bookmarksTable).values({ userId: user.id, eventId }).onConflictDoNothing();
     return res.status(201).json({ message: "Bookmark added" });

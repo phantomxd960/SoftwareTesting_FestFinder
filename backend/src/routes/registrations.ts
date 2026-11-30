@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { db, registrationsTable, eventsTable, studentProfilesTable, usersTable, adminProfilesTable, collegesTable, reviewsTable } from "@workspace/db";
-import { eq, and, count, avg, inArray, isNull, or } from "drizzle-orm";
-import { getSessionUser } from "../lib/auth.js";
+import { eq, and, ne, count, avg, inArray, sql } from "drizzle-orm";
+import { getSessionUser, requireActiveAdmin } from "../lib/auth.js";
+import { toCsv } from "../lib/validation.js";
 import { sendRegistrationStatusEmail } from "../lib/mail.js";
 
 const router = Router();
@@ -16,35 +17,42 @@ router.post("/events/:eventId/register", async (req, res, next) => {
     const eventId = parseInt(req.params.eventId);
     if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
 
-    const events = await db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1);
-    if (!events.length) return res.status(404).json({ error: "Event not found" });
+    // Check-then-insert must not interleave: two students taking the last seat
+    // at the same moment, or one student double-clicking, would both pass the
+    // checks. Locking the event row serialises registrations per event.
+    const outcome = await db.transaction(async (tx) => {
+      const locked = await tx.execute(sql`SELECT id FROM events WHERE id = ${eventId} FOR UPDATE`);
+      if (!locked.rows.length) return { status: 404, error: "Event not found" } as const;
 
-    const event = events[0];
-    if (event.registrationDeadline < new Date()) {
-      return res.status(400).json({ error: "Registration deadline has passed" });
-    }
+      const [event] = await tx
+        .select({ event: eventsTable, collegeStatus: collegesTable.status })
+        .from(eventsTable)
+        .innerJoin(collegesTable, eq(eventsTable.collegeId, collegesTable.id))
+        .where(eq(eventsTable.id, eventId))
+        .limit(1);
+      if (event.collegeStatus !== "active") return { status: 400, error: "This college is not active" } as const;
+      if (event.event.registrationDeadline < new Date()) return { status: 400, error: "Registration deadline has passed" } as const;
 
-    // Check if already registered
-    const existing = await db.select().from(registrationsTable).where(
-      and(eq(registrationsTable.eventId, eventId), eq(registrationsTable.studentId, user.id))
-    ).limit(1);
-    if (existing.length) return res.status(400).json({ error: "You are already registered for this event" });
+      const existing = await tx.select({ id: registrationsTable.id }).from(registrationsTable).where(
+        and(eq(registrationsTable.eventId, eventId), eq(registrationsTable.studentId, user.id))
+      ).limit(1);
+      if (existing.length) return { status: 400, error: "You are already registered for this event" } as const;
 
-    // Check max participants
-    if (event.maxParticipants) {
-      const counts = await db.select({ count: count() }).from(registrationsTable).where(eq(registrationsTable.eventId, eventId));
-      if ((Number(counts[0]?.count) ?? 0) >= event.maxParticipants) {
-        return res.status(400).json({ error: "Event is at full capacity" });
+      // Rejected registrations do not hold a seat
+      if (event.event.maxParticipants) {
+        const [{ taken }] = await tx
+          .select({ taken: count() })
+          .from(registrationsTable)
+          .where(and(eq(registrationsTable.eventId, eventId), ne(registrationsTable.status, "rejected")));
+        if (Number(taken) >= event.event.maxParticipants) return { status: 400, error: "Event is at full capacity" } as const;
       }
-    }
 
-    const [registration] = await db.insert(registrationsTable).values({
-      eventId,
-      studentId: user.id,
-      status: "pending",
-    }).returning();
+      const [registration] = await tx.insert(registrationsTable).values({ eventId, studentId: user.id, status: "pending" }).returning();
+      return { status: 201, registration, event: event.event } as const;
+    });
 
-    if (!registration) throw new Error("Failed to create registration");
+    if (outcome.status !== 201) return res.status(outcome.status).json({ error: outcome.error });
+    const { registration, event } = outcome;
 
     const studentProfile = await db.select().from(studentProfilesTable).where(eq(studentProfilesTable.userId, user.id)).limit(1);
 
@@ -101,9 +109,10 @@ router.get("/student/registrations", async (req, res, next) => {
 // GET /api/admin/events (admin's own events)
 router.get("/admin/events", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin") return res.status(403).json({ error: "Forbidden" });
+    // Active college admins only (a suspended admin's open session is refused)
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
+    const user = admin.user;
 
     const adminProfile = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1);
     if (!adminProfile.length || !adminProfile[0].collegeId) return res.json([]);
@@ -139,7 +148,7 @@ router.get("/admin/events", async (req, res, next) => {
       db
         .select({ eventId: registrationsTable.eventId, cnt: count() })
         .from(registrationsTable)
-        .where(inArray(registrationsTable.eventId, eventIds))
+        .where(and(inArray(registrationsTable.eventId, eventIds), ne(registrationsTable.status, "rejected")))
         .groupBy(registrationsTable.eventId),
       db
         .select({ eventId: reviewsTable.eventId, avgRating: avg(reviewsTable.rating), cnt: count() })
@@ -184,9 +193,10 @@ router.get("/admin/events", async (req, res, next) => {
 // GET /api/admin/events/:eventId/registrations
 router.get("/admin/events/:eventId/registrations", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin") return res.status(403).json({ error: "Forbidden" });
+    // Active college admins only (a suspended admin's open session is refused)
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
+    const user = admin.user;
 
     const eventId = parseInt(req.params.eventId);
     if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
@@ -233,9 +243,10 @@ router.get("/admin/events/:eventId/registrations", async (req, res, next) => {
 // GET /api/admin/events/:eventId/registrations/export
 router.get("/admin/events/:eventId/registrations/export", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin") return res.status(403).json({ error: "Forbidden" });
+    // Active college admins only (a suspended admin's open session is refused)
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
+    const user = admin.user;
 
     const eventId = parseInt(req.params.eventId);
     if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
@@ -275,12 +286,8 @@ router.get("/admin/events/:eventId/registrations/export", async (req, res, next)
     );
 
     const headers = ["Registration ID", "Student Name", "Email", "College ID Number", "Status", "Registered At"];
-    const csvRows = [
-      headers.join(","),
-      ...result.map(row => headers.map(header => `"${String((row as any)[header]).replace(/"/g, '""')}"`).join(","))
-    ];
-
-    const csvString = csvRows.join("\n");
+    // Quotes are escaped and formula-like cells neutralised (CSV injection)
+    const csvString = toCsv(headers, result);
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename="event-${eventId}-registrations.csv"`);
     return res.send(csvString);
@@ -292,9 +299,10 @@ router.get("/admin/events/:eventId/registrations/export", async (req, res, next)
 // GET /api/admin/registrations/export (bulk export for multiple or all events)
 router.get("/admin/registrations/export", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin") return res.status(403).json({ error: "Forbidden" });
+    // Active college admins only (a suspended admin's open session is refused)
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
+    const user = admin.user;
 
     const adminProfile = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1);
     if (!adminProfile.length || !adminProfile[0].collegeId) {
@@ -351,12 +359,8 @@ router.get("/admin/registrations/export", async (req, res, next) => {
     );
 
     const headers = ["Event Title", "Registration ID", "Student Name", "Email", "College ID Number", "Status", "Registered At"];
-    const csvRows = [
-      headers.join(","),
-      ...result.map(row => headers.map(header => `"${String((row as any)[header]).replace(/"/g, '""')}"`).join(","))
-    ];
-
-    const csvString = csvRows.join("\n");
+    // Quotes are escaped and formula-like cells neutralised (CSV injection)
+    const csvString = toCsv(headers, result);
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename="bulk-registrations.csv"`);
     return res.send(csvString);
@@ -367,9 +371,10 @@ router.get("/admin/registrations/export", async (req, res, next) => {
 
 router.put("/admin/registrations/:registrationId/status", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin") return res.status(403).json({ error: "Forbidden" });
+    // Active college admins only (a suspended admin's open session is refused)
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
+    const user = admin.user;
 
     const registrationId = parseInt(req.params.registrationId);
     if (isNaN(registrationId)) return res.status(400).json({ error: "Invalid registration ID" });

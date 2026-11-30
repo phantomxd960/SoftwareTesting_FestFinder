@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { db, collegesTable, eventsTable, registrationsTable, reviewsTable } from "@workspace/db";
-import { eq, and, count, avg, lt, gte } from "drizzle-orm";
+import { eq, and, ne, count, avg } from "drizzle-orm";
+import { requireActiveAdmin, clearSessionCookie } from "../lib/auth.js";
+import { deleteCollegeAndAdmin } from "../lib/cleanup.js";
 
 const router = Router();
 
@@ -32,7 +34,7 @@ router.get("/:collegeId", async (req, res, next) => {
     const events = await db.select().from(eventsTable).where(eq(eventsTable.collegeId, collegeId));
 
     const result = await Promise.all(events.map(async (event) => {
-      const [countRow] = await db.select({ count: count() }).from(registrationsTable).where(eq(registrationsTable.eventId, event.id));
+      const [countRow] = await db.select({ count: count() }).from(registrationsTable).where(and(eq(registrationsTable.eventId, event.id), ne(registrationsTable.status, "rejected")));
       const [avgRow] = await db.select({ avg: avg(reviewsTable.rating) }).from(reviewsTable).where(eq(reviewsTable.eventId, event.id));
       const [reviewCountRow] = await db.select({ count: count() }).from(reviewsTable).where(eq(reviewsTable.eventId, event.id));
       return {
@@ -55,13 +57,31 @@ router.get("/:collegeId", async (req, res, next) => {
       };
     }));
 
+    // Shape defined by CollegeDetail in packages/api-spec/openapi.yaml
+    const byDate = (a: { eventDate: any }, b: { eventDate: any }) => +new Date(a.eventDate) - +new Date(b.eventDate);
     return res.json({
       id: college.id,
       name: college.name,
       status: college.status,
       createdAt: college.createdAt instanceof Date ? college.createdAt.toISOString() : college.createdAt,
-      events: result,
+      upcomingEvents: result.filter((e) => e.eventStatus === "upcoming").sort(byDate),
+      pastEvents: result.filter((e) => e.eventStatus === "completed").sort(byDate).reverse(),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/colleges/me – a college admin leaves the platform ("Exit Platform
+// & Erase Data"): their college's events and related data and their own
+// account are deleted.
+router.delete("/me", async (req, res, next) => {
+  try {
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
+    await deleteCollegeAndAdmin(admin.collegeId, admin.user.id);
+    clearSessionCookie(res);
+    return res.json({ message: "College data erased" });
   } catch (err) {
     next(err);
   }

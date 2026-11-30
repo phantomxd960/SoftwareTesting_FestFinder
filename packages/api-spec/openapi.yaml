@@ -917,6 +917,14 @@ components:
         adminName:
           type: string
           nullable: true
+        adminId:
+          type: integer
+          nullable: true
+          description: Only in /superadmin/colleges – id of the college's admin account
+        adminStatus:
+          type: string
+          nullable: true
+          description: Only in /superadmin/colleges – status of the college's admin account
         createdAt:
           type: string
           format: date-time

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { db, sessionsTable, usersTable } from "@workspace/db";
+import { db, sessionsTable, usersTable, adminProfilesTable } from "@workspace/db";
 import { eq, and, gt } from "drizzle-orm";
 import type { Request, Response } from "express";
 
@@ -47,10 +47,37 @@ export async function getSessionUser(req: Request) {
   return users[0] || null;
 }
 
+/**
+ * The logged-in college admin and their profile, or null after sending
+ * 401 (not logged in) / 403 (not an admin, or not active: pending, rejected or
+ * suspended). Every admin route uses this, so suspending an admin takes effect
+ * immediately even for sessions that are already open.
+ */
+export async function requireActiveAdmin(req: Request, res: Response) {
+  const user = await getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Unauthorized" });
+    return null;
+  }
+  if (user.role !== "college_admin" || user.status !== "active") {
+    res.status(403).json({ error: user.status === "suspended" ? "Your account has been suspended" : "Forbidden" });
+    return null;
+  }
+  const [profile] = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1);
+  if (!profile?.collegeId) {
+    res.status(403).json({ error: "Admin has no associated college" });
+    return null;
+  }
+  return { user, profile, collegeId: profile.collegeId };
+}
+
 export function setSessionCookie(res: Response, token: string) {
   res.cookie("session", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // `Secure` only when the request really came over HTTPS. Marking it Secure
+    // on plain HTTP (e.g. http://localhost or a LAN address) makes Safari /
+    // WebKit drop the cookie, so login silently fails in that browser.
+    secure: res.req.secure,
     sameSite: "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });

@@ -1,30 +1,38 @@
 import { Router } from "express";
-import { db, eventsTable, collegesTable, registrationsTable, adminProfilesTable, eventPhotosTable, reviewsTable, usersTable } from "@workspace/db";
-import { eq, and, or, ilike, count, avg, lt, gte, inArray, sql } from "drizzle-orm";
-import { getSessionUser } from "../lib/auth.js";
+import { db, eventsTable, collegesTable, registrationsTable, eventPhotosTable, reviewsTable, usersTable } from "@workspace/db";
+import { eq, and, ne, or, ilike, count, avg, lt, gte, inArray } from "drizzle-orm";
+import { getSessionUser, requireActiveAdmin } from "../lib/auth.js";
+import { eventSchema, newEventSchema, reviewSchema, firstError, isAllowedImage } from "../lib/validation.js";
+import { deleteEvents } from "../lib/cleanup.js";
 import multer from "multer";
 import path from "path";
 import fs from "fs/promises";
 
 const router = Router();
-const upload = multer({ dest: path.resolve(process.cwd(), "uploads"), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({
+  dest: path.resolve(process.cwd(), "uploads"),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  // Only real image types are stored and later served from /api/uploads
+  fileFilter: (_req, file, cb) => {
+    if (isAllowedImage(file)) return cb(null, true);
+    cb(Object.assign(new Error("Only JPG, PNG, WEBP or GIF images are allowed"), { code: "INVALID_FILE_TYPE" }));
+  },
+});
 
 const now = () => new Date();
 
-function parseSafeDate(dateStr: any): Date {
-  if (!dateStr) return new Date(""); 
-  let d = new Date(dateStr as string);
-  if (!isNaN(d.getTime())) return d;
-  
-  // Try DD-MM-YYYY HH:mm or DD-MM-YYYYTHH:mm
-  const s = String(dateStr).replace('T', ' ');
-  const match = s.match(/^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})/);
-  if (match) {
-    const [, day, month, year, hh, mm] = match;
-    d = new Date(`${year}-${month}-${day}T${hh}:${mm}:00`);
-    if (!isNaN(d.getTime())) return d;
-  }
-  return new Date(dateStr as string);
+/** Remove uploaded files when the request is rejected after multer stored them. */
+async function discardUploads(req: { file?: Express.Multer.File; files?: unknown }) {
+  const files = [req.file, ...(Array.isArray(req.files) ? req.files : [])].filter(Boolean) as Express.Multer.File[];
+  await Promise.all(files.map((f) => fs.unlink(f.path).catch(() => {})));
+}
+
+/** A parent/previous event must exist and belong to the same college. */
+async function checkLinkedEvent(id: number | null, collegeId: number, label: string) {
+  if (id === null) return null;
+  const [linked] = await db.select({ collegeId: eventsTable.collegeId }).from(eventsTable).where(eq(eventsTable.id, id)).limit(1);
+  if (!linked || linked.collegeId !== collegeId) return `${label} must be one of your college's events`;
+  return null;
 }
 
 // Single query to get registration counts, avg ratings, and review counts for a list of event IDs
@@ -35,7 +43,7 @@ async function getEventStats(eventIds: number[]) {
     db
       .select({ eventId: registrationsTable.eventId, count: count() })
       .from(registrationsTable)
-      .where(inArray(registrationsTable.eventId, eventIds))
+      .where(and(inArray(registrationsTable.eventId, eventIds), ne(registrationsTable.status, "rejected")))
       .groupBy(registrationsTable.eventId),
     db
       .select({ eventId: reviewsTable.eventId, avg: avg(reviewsTable.rating), count: count() })
@@ -89,19 +97,27 @@ router.get("/", async (req, res, next) => {
     const n = now();
 
     const conditions: any[] = [eq(collegesTable.status, "active")];
-    if (college_id) conditions.push(eq(eventsTable.collegeId, parseInt(college_id)));
+    if (college_id !== undefined) {
+      const id = Number(college_id);
+      if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "Invalid college_id" });
+      conditions.push(eq(eventsTable.collegeId, id));
+    }
     if (category) conditions.push(eq(eventsTable.category, category));
+    if (status !== undefined && !["upcoming", "completed", "all", ""].includes(status)) {
+      return res.status(400).json({ error: "status must be upcoming or completed" });
+    }
     if (status === "upcoming") conditions.push(gte(eventsTable.eventDate, n));
     if (status === "completed") conditions.push(lt(eventsTable.eventDate, n));
 
-    if (search) {
-      const parentMatches = await db.select({ id: eventsTable.id }).from(eventsTable).where(ilike(eventsTable.title, `%${search}%`));
-      const pIds = parentMatches.map(p => p.id);
-      if (pIds.length > 0) {
-        conditions.push(or(ilike(eventsTable.title, `%${search}%`), inArray(eventsTable.parentEventId, pIds)));
-      } else {
-        conditions.push(ilike(eventsTable.title, `%${search}%`));
-      }
+    if (typeof search === "string" && search.trim()) {
+      // % and _ typed by the user are literal characters, not wildcards
+      const pattern = `%${search.trim().slice(0, 100).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      const parentMatches = await db.select({ id: eventsTable.id }).from(eventsTable).where(ilike(eventsTable.title, pattern));
+      const pIds = parentMatches.map((p) => p.id);
+      // The search box promises "events or colleges": match the college name too
+      const matches = [ilike(eventsTable.title, pattern), ilike(collegesTable.name, pattern)];
+      if (pIds.length > 0) matches.push(inArray(eventsTable.parentEventId, pIds));
+      conditions.push(or(...matches));
     }
 
     const events = await db
@@ -233,47 +249,38 @@ router.get("/:eventId", async (req, res, next) => {
 // POST /api/events (admin only)
 router.post("/", upload.single("thumbnail"), async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin" || user.status !== "active") return res.status(403).json({ error: "Forbidden" });
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return discardUploads(req);
 
-    const [adminProfile] = await db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1);
-    if (!adminProfile?.collegeId) return res.status(400).json({ error: "Admin has no associated college" });
-
-    const { title, description, category, venue, eventDate, registrationDeadline, maxParticipants, parentEventId, previousEventId } = req.body;
-    if (!title || !description || !category || !venue || !eventDate || !registrationDeadline) {
-      return res.status(400).json({ error: "Missing required fields" });
+    const parsed = newEventSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      await discardUploads(req);
+      return res.status(400).json({ error: firstError(parsed.error) });
     }
-
-    const parseId = (val: any) => {
-      if (val === undefined || val === null || val === "" || val === "null" || val === "undefined" || val === "0" || val === 0) return null;
-      const parsed = parseInt(String(val), 10);
-      return isNaN(parsed) || parsed <= 0 ? null : (parsed || null);
-    };
-
-    const finalMax = (maxParticipants && maxParticipants !== "" && maxParticipants !== "null" && maxParticipants !== "undefined") ? parseInt(String(maxParticipants), 10) : null;
-    const finalParent = parseId(parentEventId);
-    const finalPrev = parseId(previousEventId);
+    const e = parsed.data;
+    const linkError =
+      (await checkLinkedEvent(e.parentEventId, admin.collegeId, "Parent event")) ??
+      (await checkLinkedEvent(e.previousEventId, admin.collegeId, "Previous event"));
+    if (linkError) {
+      await discardUploads(req);
+      return res.status(400).json({ error: linkError });
+    }
 
     const thumbnailUrl = req.file ? `/api/uploads/${req.file.filename}` : null;
 
-    const parsedEventDate = parseSafeDate(eventDate);
-    const parsedRegDeadline = parseSafeDate(registrationDeadline);
-
-    if (isNaN(parsedEventDate.getTime()) || isNaN(parsedRegDeadline.getTime())) {
-      console.error("Invalid dates:", eventDate, registrationDeadline);
-      return res.status(400).json({ error: "Invalid date format provided." });
-    }
-
+    // collegeId always comes from the admin's account, never from the request
     const [event] = await db.insert(eventsTable).values({
-      title, description, category, venue,
-      eventDate: parsedEventDate,
-      registrationDeadline: parsedRegDeadline,
-      maxParticipants: finalMax,
-      parentEventId: finalParent,
-      previousEventId: finalPrev,
+      title: e.title,
+      description: e.description,
+      category: e.category,
+      venue: e.venue,
+      eventDate: e.eventDate,
+      registrationDeadline: e.registrationDeadline,
+      maxParticipants: e.maxParticipants,
+      parentEventId: e.parentEventId,
+      previousEventId: e.previousEventId,
       thumbnailUrl,
-      collegeId: adminProfile.collegeId,
+      collegeId: admin.collegeId,
     }).returning();
 
     if (!event) throw new Error("Failed to create event");
@@ -288,54 +295,62 @@ router.post("/", upload.single("thumbnail"), async (req, res, next) => {
 // PUT /api/events/:id (admin only)
 router.put("/:eventId", upload.single("thumbnail"), async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin" || user.status !== "active") return res.status(403).json({ error: "Forbidden" });
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return discardUploads(req);
 
     const eventId = parseInt(req.params.eventId as string);
-    if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
+    if (isNaN(eventId)) {
+      await discardUploads(req);
+      return res.status(400).json({ error: "Invalid event ID" });
+    }
 
-    const [[existing], [adminProfile]] = await Promise.all([
-      db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1),
-      db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1),
-    ]);
-
+    const [existing] = await db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1);
+    if (!existing || existing.collegeId !== admin.collegeId) await discardUploads(req);
     if (!existing) return res.status(404).json({ error: "Event not found" });
-    if (!adminProfile || adminProfile.collegeId !== existing.collegeId) return res.status(403).json({ error: "Not your event" });
+    if (existing.collegeId !== admin.collegeId) return res.status(403).json({ error: "Not your event" });
 
-    const { title, description, category, venue, eventDate, registrationDeadline, maxParticipants, parentEventId, previousEventId } = req.body;
-    
-    const parseId = (val: any) => {
-      if (val === undefined || val === null || val === "" || val === "null" || val === "undefined" || val === "0" || val === 0) return null;
-      const parsed = parseInt(String(val), 10);
-      return isNaN(parsed) || parsed <= 0 ? null : (parsed || null);
-    };
+    // Edits may keep a date in the past (e.g. correcting a finished event)
+    const parsed = eventSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      await discardUploads(req);
+      return res.status(400).json({ error: firstError(parsed.error) });
+    }
+    const e = parsed.data;
+    if (e.parentEventId === eventId || e.previousEventId === eventId) {
+      await discardUploads(req);
+      return res.status(400).json({ error: "An event cannot be linked to itself" });
+    }
+    const linkError =
+      (await checkLinkedEvent(e.parentEventId, admin.collegeId, "Parent event")) ??
+      (await checkLinkedEvent(e.previousEventId, admin.collegeId, "Previous event"));
+    if (linkError) {
+      await discardUploads(req);
+      return res.status(400).json({ error: linkError });
+    }
+    if (e.maxParticipants !== null) {
+      const [{ taken }] = await db.select({ taken: count() }).from(registrationsTable).where(and(eq(registrationsTable.eventId, eventId), ne(registrationsTable.status, "rejected")));
+      if (Number(taken) > e.maxParticipants) {
+        await discardUploads(req);
+        return res.status(400).json({ error: `Max participants cannot be below the ${taken} existing registrations` });
+      }
+    }
 
-    const finalMax = (maxParticipants && maxParticipants !== "" && maxParticipants !== "null" && maxParticipants !== "undefined") ? parseInt(String(maxParticipants), 10) : null;
-    const finalParent = parseId(parentEventId);
-    const finalPrev = parseId(previousEventId);
-    
     const thumbnailUrl = req.file ? `/api/uploads/${req.file.filename}` : undefined;
-
     if (thumbnailUrl && existing.thumbnailUrl) {
-      const oldPath = path.resolve(process.cwd(), "uploads", existing.thumbnailUrl.replace('/api/uploads/', ''));
+      const oldPath = path.resolve(process.cwd(), "uploads", path.basename(existing.thumbnailUrl));
       await fs.unlink(oldPath).catch(() => {});
     }
 
-    const parsedEventDate = parseSafeDate(eventDate);
-    const parsedRegDeadline = parseSafeDate(registrationDeadline);
-
-    if (isNaN(parsedEventDate.getTime()) || isNaN(parsedRegDeadline.getTime())) {
-      return res.status(400).json({ error: "Invalid date format provided." });
-    }
-
     const [updated] = await db.update(eventsTable).set({
-      title, description, category, venue,
-      eventDate: parsedEventDate,
-      registrationDeadline: parsedRegDeadline,
-      maxParticipants: finalMax,
-      parentEventId: finalParent,
-      previousEventId: finalPrev,
+      title: e.title,
+      description: e.description,
+      category: e.category,
+      venue: e.venue,
+      eventDate: e.eventDate,
+      registrationDeadline: e.registrationDeadline,
+      maxParticipants: e.maxParticipants,
+      parentEventId: e.parentEventId,
+      previousEventId: e.previousEventId,
       ...(thumbnailUrl !== undefined ? { thumbnailUrl } : {}),
       updatedAt: new Date(),
     }).where(eq(eventsTable.id, eventId)).returning();
@@ -353,43 +368,19 @@ router.put("/:eventId", upload.single("thumbnail"), async (req, res, next) => {
 // DELETE /api/events/:id (admin only)
 router.delete("/:eventId", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin" || user.status !== "active") return res.status(403).json({ error: "Forbidden" });
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
 
     const eventId = parseInt(req.params.eventId as string);
     if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
 
-    const [[existing], [adminProfile]] = await Promise.all([
-      db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1),
-      db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1),
-    ]);
-
+    const [existing] = await db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1);
     if (!existing) return res.status(404).json({ error: "Event not found" });
-    if (!adminProfile || adminProfile.collegeId !== existing.collegeId) return res.status(403).json({ error: "Not your event" });
+    if (existing.collegeId !== admin.collegeId) return res.status(403).json({ error: "Not your event" });
 
-    const photos = await db.select().from(eventPhotosTable).where(eq(eventPhotosTable.eventId, eventId));
-    for (const photo of photos) {
-      const filePath = path.resolve(process.cwd(), "uploads", photo.photoUrl.replace('/api/uploads/', ''));
-      await fs.unlink(filePath).catch(() => {});
-    }
-    if (existing.thumbnailUrl) {
-      const thumbPath = path.resolve(process.cwd(), "uploads", existing.thumbnailUrl.replace('/api/uploads/', ''));
-      await fs.unlink(thumbPath).catch(() => {});
-    }
-
-    // Null out child event references to this event before deleting to avoid orphaned FK refs in UI
-    await Promise.all([
-      db.update(eventsTable).set({ parentEventId: null }).where(eq(eventsTable.parentEventId, eventId)),
-      db.update(eventsTable).set({ previousEventId: null }).where(eq(eventsTable.previousEventId, eventId)),
-    ]);
-
-    await Promise.all([
-      db.delete(reviewsTable).where(eq(reviewsTable.eventId, eventId)),
-      db.delete(eventPhotosTable).where(eq(eventPhotosTable.eventId, eventId)),
-      db.delete(registrationsTable).where(eq(registrationsTable.eventId, eventId)),
-    ]);
-    await db.delete(eventsTable).where(eq(eventsTable.id, eventId));
+    // Removes registrations, reviews, photos AND bookmarks (a bookmarked event
+    // could not be deleted before: foreign-key violation) in one transaction.
+    await deleteEvents([eventId]);
     return res.json({ message: "Event deleted" });
   } catch (err) {
     next(err);
@@ -413,33 +404,29 @@ router.get("/:eventId/photos", async (req, res, next) => {
 // POST /api/events/:id/photos (admin only)
 router.post("/:eventId/photos", upload.array("photos", 15), async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin" || user.status !== "active") return res.status(403).json({ error: "Forbidden" });
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return discardUploads(req);
 
     const eventId = parseInt(req.params.eventId as string);
-    if (isNaN(eventId)) return res.status(400).json({ error: "Invalid event ID" });
+    const [existing] = isNaN(eventId) ? [] : await db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1);
+    const reject = async (status: number, error: string) => {
+      await discardUploads(req);
+      return res.status(status).json({ error });
+    };
+    if (isNaN(eventId)) return reject(400, "Invalid event ID");
+    if (!existing) return reject(404, "Event not found");
+    if (existing.collegeId !== admin.collegeId) return reject(403, "Not your event");
 
-    const [[existing], [adminProfile]] = await Promise.all([
-      db.select().from(eventsTable).where(eq(eventsTable.id, eventId)).limit(1),
-      db.select().from(adminProfilesTable).where(eq(adminProfilesTable.userId, user.id)).limit(1),
-    ]);
-
-    if (!existing) return res.status(404).json({ error: "Event not found" });
-    if (!adminProfile || adminProfile.collegeId !== existing.collegeId) return res.status(403).json({ error: "Not your event" });
-
-    const caption = req.body.caption as string | undefined;
+    const caption = typeof req.body?.caption === "string" ? req.body.caption.trim().slice(0, 255) : "";
     const files = req.files as Express.Multer.File[] | undefined;
 
-    if (!files || files.length === 0) {
-      return res.status(400).json({ error: "Missing photos" });
-    }
+    if (!files || files.length === 0) return reject(400, "Missing photos");
 
     const currentPhotos = await db.select({ count: count() }).from(eventPhotosTable).where(eq(eventPhotosTable.eventId, eventId));
     const currentCount = Number(currentPhotos[0]?.count || 0);
 
     if (currentCount + files.length > 15) {
-      return res.status(400).json({ error: `Cannot upload images. A maximum of 15 images is allowed. Currently has ${currentCount}.` });
+      return reject(400, `Cannot upload images. A maximum of 15 images is allowed. Currently has ${currentCount}.`);
     }
 
     const newPhotos = await db.insert(eventPhotosTable).values(
@@ -463,19 +450,26 @@ router.post("/:eventId/photos", upload.array("photos", 15), async (req, res, nex
 // DELETE /api/events/:id/photos/:photoId (admin only)
 router.delete("/:eventId/photos/:photoId", async (req, res, next) => {
   try {
-    const user = await getSessionUser(req);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-    if (user.role !== "college_admin") return res.status(403).json({ error: "Forbidden" });
+    const admin = await requireActiveAdmin(req, res);
+    if (!admin) return;
 
+    const eventId = parseInt(req.params.eventId as string);
     const photoId = parseInt(req.params.photoId as string);
-    if (isNaN(photoId)) return res.status(400).json({ error: "Invalid photo ID" });
+    if (isNaN(eventId) || isNaN(photoId)) return res.status(400).json({ error: "Invalid ID" });
 
-    const [photo] = await db.select().from(eventPhotosTable).where(eq(eventPhotosTable.id, photoId)).limit(1);
-    if (photo) {
-      const filePath = path.resolve(process.cwd(), "uploads", photo.photoUrl.replace('/api/uploads/', ''));
-      await fs.unlink(filePath).catch(() => {});
-      await db.delete(eventPhotosTable).where(eq(eventPhotosTable.id, photo.id));
-    }
+    // The photo must belong to this event, and the event to the admin's college
+    const [row] = await db
+      .select({ photo: eventPhotosTable, collegeId: eventsTable.collegeId })
+      .from(eventPhotosTable)
+      .innerJoin(eventsTable, eq(eventPhotosTable.eventId, eventsTable.id))
+      .where(and(eq(eventPhotosTable.id, photoId), eq(eventPhotosTable.eventId, eventId)))
+      .limit(1);
+    if (!row) return res.status(404).json({ error: "Photo not found" });
+    if (row.collegeId !== admin.collegeId) return res.status(403).json({ error: "Not your event" });
+
+    const filePath = path.resolve(process.cwd(), "uploads", path.basename(row.photo.photoUrl));
+    await fs.unlink(filePath).catch(() => {});
+    await db.delete(eventPhotosTable).where(eq(eventPhotosTable.id, photoId));
     return res.json({ message: "Photo deleted" });
   } catch (err) {
     next(err);
@@ -534,10 +528,11 @@ router.post("/:eventId/reviews", async (req, res, next) => {
     if (!registration) return res.status(403).json({ error: "You must have an approved registration to review this event" });
     if (existing) return res.status(400).json({ error: "You have already reviewed this event" });
 
-    const { rating, review } = req.body;
-    if (rating === undefined || rating < 1 || rating > 5) return res.status(400).json({ error: "Rating must be between 1 and 5" });
+    const parsed = reviewSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
+    const { rating, review } = parsed.data;
 
-    const [created] = await db.insert(reviewsTable).values({ eventId, studentId: user.id, rating, review: review || null }).returning();
+    const [created] = await db.insert(reviewsTable).values({ eventId, studentId: user.id, rating, review }).returning();
     if (!created) throw new Error("Failed to create review");
 
     return res.status(201).json({
