@@ -11,7 +11,10 @@ import {
   useGetEventPhotos,
   useAddEventPhoto,
   useDeleteEventPhoto,
-  useGetEventReviews
+  useGetEventReviews,
+  getGetAdminEventsQueryKey,
+  getGetEventRegistrationsQueryKey,
+  getGetEventPhotosQueryKey,
 } from "@workspace/api-client-react";
 import { Card, Button, Input, Select, Dialog, Badge, Textarea } from "@/components/ui-components";
 import { useForm } from "react-hook-form";
@@ -22,36 +25,65 @@ import { Plus, Trash2, Users, Check, X, Image as ImageIcon, Edit2, Star } from "
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { getErrorMessage } from "@/lib/utils";
-import type { Event } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Event } from "@workspace/api-client-react";
 
 const CATEGORIES = ["Cultural", "Technical", "Sports", "Literary", "Management", "Workshop", "Other"];
 
-const eventSchema = z.object({
-  title: z.string().min(3, "Title must be at least 3 characters"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  category: z.string().min(2, "Category is required"),
-  venue: z.string().min(2, "Venue is required"),
-  eventDate: z.string().min(1, "Event date is required"),
-  registrationDeadline: z.string().min(1, "Deadline is required"),
-  maxParticipants: z.coerce.number().optional().nullable(),
-  parentEventId: z.coerce.number().optional().nullable(),
-  previousEventId: z.coerce.number().optional().nullable(),
-});
+const eventSchema = z
+  .object({
+    title: z.string().trim().min(3, "Title must be at least 3 characters"),
+    description: z.string().trim().min(10, "Description must be at least 10 characters"),
+    category: z.string().min(2, "Category is required"),
+    venue: z.string().trim().min(2, "Venue is required"),
+    eventDate: z.string().min(1, "Event date is required"),
+    registrationDeadline: z.string().min(1, "Deadline is required"),
+    maxParticipants: z.coerce.number().int("Must be a whole number").min(0, "Cannot be negative").optional().nullable(),
+    parentEventId: z.coerce.number().optional().nullable(),
+    previousEventId: z.coerce.number().optional().nullable(),
+  })
+  .refine((v) => !v.eventDate || !v.registrationDeadline || new Date(v.registrationDeadline) <= new Date(v.eventDate), {
+    message: "The registration deadline must be on or before the event date",
+    path: ["registrationDeadline"],
+  });
 
 type EventForm = z.infer<typeof eventSchema>;
 
+/**
+ * Date <-> <input type="datetime-local"> value, in the browser's local time.
+ * The form used toISOString().slice(0, 16), which is UTC: in India every
+ * "Edit → Save" moved the event 5½ hours earlier.
+ */
+const toLocalInput = (iso: string) => format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
+const fromLocalInput = (value: string) => new Date(value).toISOString();
+
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, isLoading: checkingSession } = useAuth();
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [photosEventId, setPhotosEventId] = useState<number | null>(null);
   const [reviewsEventId, setReviewsEventId] = useState<number | null>(null);
   
-  const { data: events = [], isLoading } = useGetAdminEvents();
-  
+  const isActiveAdmin = user?.role === "college_admin" && user?.status === "active";
+  const { data: events = [], isLoading } = useGetAdminEvents({ query: { queryKey: getGetAdminEventsQueryKey(), enabled: isActiveAdmin } });
+
+  // While the session is being checked, do not flash "Unauthorized access"
+  if (checkingSession) {
+    return <AppLayout><div className="p-8 text-center text-muted-foreground animate-pulse">Verifying credentials...</div></AppLayout>;
+  }
   if (!user || user.role !== "college_admin") {
     return <AppLayout><div className="p-8 text-center">Unauthorized access</div></AppLayout>;
+  }
+  if (user.status !== "active") {
+    return (
+      <AppLayout>
+        <div role="alert" className="p-8 text-center text-destructive border border-destructive/20 rounded-lg m-8 bg-destructive/10">
+          {user.status === "suspended"
+            ? "Your admin account has been suspended by the platform administrator."
+            : "Your admin account is not active yet."}
+        </div>
+      </AppLayout>
+    );
   }
 
   const openEdit = (event: Event) => {
@@ -187,13 +219,15 @@ function DeleteEventButton({ eventId }: { eventId: number }) {
     mutation: {
       onSuccess: () => {
         toast({ title: "Event deleted" });
-        queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
-      }
+        queryClient.invalidateQueries({ queryKey: getGetAdminEventsQueryKey() });
+      },
+      onError: (err) => toast({ title: "Could not delete", description: getErrorMessage(err), variant: "destructive" }),
     }
   });
 
   return (
-    <Button 
+    <Button
+      aria-label="Delete event"
       variant="destructive" 
       size="sm" 
       onClick={() => { if(confirm('Are you sure you want to delete this event?')) deleteMutation.mutate({ eventId }) }}
@@ -214,8 +248,8 @@ function EventFormDialog({ isOpen, onClose, event, events }: { isOpen: boolean, 
     description: event.description,
     category: event.category,
     venue: event.venue,
-    eventDate: new Date(event.eventDate).toISOString().slice(0, 16),
-    registrationDeadline: new Date(event.registrationDeadline).toISOString().slice(0, 16),
+    eventDate: toLocalInput(event.eventDate),
+    registrationDeadline: toLocalInput(event.registrationDeadline),
     maxParticipants: event.maxParticipants ?? undefined,
     // Convert numbers to strings so HTML <select> value comparison works correctly
     parentEventId: event.parentEventId ? event.parentEventId : undefined,
@@ -243,7 +277,7 @@ function EventFormDialog({ isOpen, onClose, event, events }: { isOpen: boolean, 
     mutation: {
       onSuccess: () => {
         toast({ title: "Event created successfully!" });
-        queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+        queryClient.invalidateQueries({ queryKey: getGetAdminEventsQueryKey() });
         reset();
         onClose();
       },
@@ -255,7 +289,7 @@ function EventFormDialog({ isOpen, onClose, event, events }: { isOpen: boolean, 
     mutation: {
       onSuccess: () => {
         toast({ title: "Event updated successfully!" });
-        queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+        queryClient.invalidateQueries({ queryKey: getGetAdminEventsQueryKey() });
         onClose();
       },
       onError: (err) => toast({ title: "Error", description: getErrorMessage(err), variant: "destructive" })
@@ -263,7 +297,13 @@ function EventFormDialog({ isOpen, onClose, event, events }: { isOpen: boolean, 
   });
 
   const onSubmit = (data: EventForm) => {
-    const payload: any = { ...data };
+    const payload: any = {
+      ...data,
+      // Send exact instants; a bare "2026-12-14T18:00" would be read in the
+      // server's time zone, not the admin's.
+      eventDate: fromLocalInput(data.eventDate),
+      registrationDeadline: fromLocalInput(data.registrationDeadline),
+    };
     if (!payload.parentEventId) delete payload.parentEventId;
     if (!payload.previousEventId) delete payload.previousEventId;
     if (thumbnailFile) {
@@ -292,7 +332,8 @@ function EventFormDialog({ isOpen, onClose, event, events }: { isOpen: boolean, 
         
         <div className="grid grid-cols-2 gap-5">
           <Select 
-            label="Category" 
+            label="Category"
+            placeholder="Select a category"
             options={CATEGORIES.map(c => ({ value: c, label: c }))} 
             {...register("category")} 
             error={errors.category?.message} 
@@ -364,7 +405,7 @@ function ManagePhotosDialog({ isOpen, eventId, onClose }: { isOpen: boolean, eve
     mutation: {
       onSuccess: () => {
         toast({ title: "Photos added successfully" });
-        queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "photos"] });
+        queryClient.invalidateQueries({ queryKey: getGetEventPhotosQueryKey(eventId) });
         setFiles([]);
         setCaption("");
         onClose();
@@ -375,7 +416,7 @@ function ManagePhotosDialog({ isOpen, eventId, onClose }: { isOpen: boolean, eve
 
   const deletePhoto = useDeleteEventPhoto({
     mutation: {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/events", eventId, "photos"] })
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetEventPhotosQueryKey(eventId) })
     }
   });
 
@@ -433,14 +474,17 @@ function ManagePhotosDialog({ isOpen, eventId, onClose }: { isOpen: boolean, eve
 function EventRegistrationsView({ eventId, onBack, eventTitle }: { eventId: number, onBack: () => void, eventTitle: string }) {
   const { data: regs = [], isLoading } = useGetEventRegistrations(eventId);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const statusMutation = useUpdateRegistrationStatus();
 
   const handleStatus = (regId: number, status: 'approved'|'rejected') => {
     statusMutation.mutate({ registrationId: regId, data: { status } }, {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["/api/admin/events", eventId, "registrations"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
-      }
+        toast({ title: status === "approved" ? "Registration approved" : "Registration rejected" });
+        queryClient.invalidateQueries({ queryKey: getGetEventRegistrationsQueryKey(eventId) });
+        queryClient.invalidateQueries({ queryKey: getGetAdminEventsQueryKey() });
+      },
+      onError: (err) => toast({ title: "Could not update registration", description: getErrorMessage(err), variant: "destructive" }),
     });
   };
 
@@ -487,10 +531,10 @@ function EventRegistrationsView({ eventId, onBack, eventTitle }: { eventId: numb
                   <td className="px-6 py-4 text-right">
                     {reg.status === 'pending' && (
                       <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" className="h-9 w-9 p-0 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10" onClick={() => handleStatus(reg.id, 'approved')}>
+                        <Button size="sm" variant="outline" aria-label={`Approve ${reg.studentName}`} className="h-9 w-9 p-0 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10" onClick={() => handleStatus(reg.id, 'approved')}>
                           <Check className="w-4 h-4" />
                         </Button>
-                        <Button size="sm" variant="outline" className="h-9 w-9 p-0 text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleStatus(reg.id, 'rejected')}>
+                        <Button size="sm" variant="outline" aria-label={`Reject ${reg.studentName}`} className="h-9 w-9 p-0 text-destructive border-destructive/30 hover:bg-destructive/10" onClick={() => handleStatus(reg.id, 'rejected')}>
                           <X className="w-4 h-4" />
                         </Button>
                       </div>

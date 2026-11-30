@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useId } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -39,21 +40,39 @@ Button.displayName = "Button";
 
 export const Input = React.forwardRef<
   HTMLInputElement,
-  React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }
->(({ className = "", label, error, ...props }, ref) => {
+  React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; icon?: React.ReactNode }
+>(({ className = "", label, error, id, icon, ...props }, ref) => {
+  // The label is linked to the field (accessible name, click-to-focus)
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const errorId = `${fieldId}-error`;
+  const input = (
+    <input
+      ref={ref}
+      id={fieldId}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? errorId : undefined}
+      className={cn(
+        "w-full bg-black/50 border border-white/10 rounded-md px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all",
+        icon && "pl-10",
+        error && "border-destructive focus:border-destructive focus:ring-destructive",
+        className
+      )}
+      {...props}
+    />
+  );
   return (
     <div className="w-full space-y-1.5">
-      {label && <label className="text-sm font-medium text-foreground/80">{label}</label>}
-      <input
-        ref={ref}
-        className={cn(
-          "w-full bg-black/50 border border-white/10 rounded-md px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all",
-          error && "border-destructive focus:border-destructive focus:ring-destructive",
-          className
-        )}
-        {...props}
-      />
-      {error && <p className="text-xs text-destructive mt-1">{error}</p>}
+      {label && <label htmlFor={fieldId} className="text-sm font-medium text-foreground/80">{label}</label>}
+      {icon ? (
+        <div className="relative">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true">{icon}</span>
+          {input}
+        </div>
+      ) : (
+        input
+      )}
+      {error && <p id={errorId} className="text-xs text-destructive mt-1">{error}</p>}
     </div>
   );
 });
@@ -62,12 +81,18 @@ Input.displayName = "Input";
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }
->(({ className = "", label, error, ...props }, ref) => {
+>(({ className = "", label, error, id, ...props }, ref) => {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const errorId = `${fieldId}-error`;
   return (
     <div className="w-full space-y-1.5">
-      {label && <label className="text-sm font-medium text-foreground/80">{label}</label>}
+      {label && <label htmlFor={fieldId} className="text-sm font-medium text-foreground/80">{label}</label>}
       <textarea
         ref={ref}
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         className={cn(
           "w-full bg-black/50 border border-white/10 rounded-md px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all min-h-[100px] resize-y",
           error && "border-destructive focus:border-destructive focus:ring-destructive",
@@ -75,7 +100,7 @@ export const Textarea = React.forwardRef<
         )}
         {...props}
       />
-      {error && <p className="text-xs text-destructive mt-1">{error}</p>}
+      {error && <p id={errorId} className="text-xs text-destructive mt-1">{error}</p>}
     </div>
   );
 });
@@ -83,13 +108,25 @@ Textarea.displayName = "Textarea";
 
 export const Select = React.forwardRef<
   HTMLSelectElement,
-  React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string; options: {value: string | number, label: string}[] }
->(({ className = "", label, error, options, ...props }, ref) => {
+  React.SelectHTMLAttributes<HTMLSelectElement> & {
+    label?: string;
+    error?: string;
+    options: { value: string | number; label: string }[];
+    /** First option with value "" (e.g. "Select a college" or "All Categories"). */
+    placeholder?: string;
+  }
+>(({ className = "", label, error, options, placeholder, id, children: _ignored, ...props }, ref) => {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const errorId = `${fieldId}-error`;
   return (
     <div className="w-full space-y-1.5">
-      {label && <label className="text-sm font-medium text-foreground/80">{label}</label>}
+      {label && <label htmlFor={fieldId} className="text-sm font-medium text-foreground/80">{label}</label>}
       <select
         ref={ref}
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         className={cn(
           "w-full bg-black/50 border border-white/10 rounded-md px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all appearance-none",
           error && "border-destructive",
@@ -97,11 +134,14 @@ export const Select = React.forwardRef<
         )}
         {...props}
       >
+        {placeholder !== undefined && (
+          <option value="" className="bg-card text-foreground">{placeholder}</option>
+        )}
         {options.map(opt => (
           <option key={String(opt.value)} value={String(opt.value)} className="bg-card text-foreground">{opt.label}</option>
         ))}
       </select>
-      {error && <p className="text-xs text-destructive mt-1">{error}</p>}
+      {error && <p id={errorId} className="text-xs text-destructive mt-1">{error}</p>}
     </div>
   );
 });
@@ -137,18 +177,24 @@ export const Badge = ({ children, className = "", variant = "default" }: { child
 };
 
 export const Dialog = ({ isOpen, onClose, title, children }: { isOpen: boolean, onClose: () => void, title: string, children: React.ReactNode }) => {
-  return (
+  // Rendered into <body>: a `position: fixed` element inside a parent with
+  // backdrop-filter (the glass cards) is positioned relative to that card, so
+  // the dialog used to be clipped inside it.
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <motion.div 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }} 
-            className="absolute inset-0 bg-black/80 backdrop-blur-sm" 
-            onClick={onClose} 
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            onClick={onClose}
           />
-          <motion.div 
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -156,7 +202,7 @@ export const Dialog = ({ isOpen, onClose, title, children }: { isOpen: boolean, 
           >
             <div className="flex justify-between items-center p-6 border-b border-white/5 shrink-0">
               <h2 className="text-xl font-display font-semibold text-foreground">{title}</h2>
-              <button onClick={onClose} className="p-2 text-muted-foreground hover:bg-white/5 rounded-full transition-colors">
+              <button onClick={onClose} aria-label="Close" className="p-2 text-muted-foreground hover:bg-white/5 rounded-full transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -166,7 +212,8 @@ export const Dialog = ({ isOpen, onClose, title, children }: { isOpen: boolean, 
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
 
@@ -178,6 +225,8 @@ export function StarRating({ rating, onChange, readonly = false }: { rating: num
           key={star}
           type="button"
           disabled={readonly}
+          aria-label={`${star} star${star > 1 ? "s" : ""}`}
+          aria-pressed={readonly ? undefined : star <= rating}
           onClick={(e) => { e.preventDefault(); onChange?.(star); }}
           className={cn("transition-colors", readonly ? 'cursor-default' : 'cursor-pointer hover:scale-110', star <= rating ? 'text-primary' : 'text-white/20 hover:text-primary/50')}
         >

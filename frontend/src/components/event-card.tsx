@@ -3,9 +3,9 @@ import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { Calendar, MapPin, Users, Heart } from "lucide-react";
 import { Card, Badge, Button } from "./ui-components";
-import type { Event } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Event } from "@workspace/api-client-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useGetStudentRegistrations, useRegisterForEvent, useAddBookmark, useRemoveBookmark, useGetBookmarks } from "@workspace/api-client-react";
+import { useGetStudentRegistrations, useRegisterForEvent, useAddBookmark, useRemoveBookmark, useGetBookmarks, getGetBookmarksQueryKey, getGetStudentRegistrationsQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { getErrorMessage } from "@/lib/utils";
@@ -18,8 +18,8 @@ export function EventCard({ event, hideActions = false }: { event: Event, hideAc
 
   const isStudent = user?.role === "student";
 
-  const { data: bookmarks } = useGetBookmarks({ query: { enabled: isStudent && !hideActions } });
-  const { data: registrations } = useGetStudentRegistrations({ query: { enabled: isStudent && !hideActions } });
+  const { data: bookmarks } = useGetBookmarks({ query: { queryKey: getGetBookmarksQueryKey(), enabled: isStudent && !hideActions } });
+  const { data: registrations } = useGetStudentRegistrations({ query: { queryKey: getGetStudentRegistrationsQueryKey(), enabled: isStudent && !hideActions } });
 
   const isBookmarked = bookmarks?.some(b => b.id === event.id) ?? false;
   const isRegistered = registrations?.some(r => r.eventId === event.id) ?? false;
@@ -55,7 +55,10 @@ export function EventCard({ event, hideActions = false }: { event: Event, hideAc
 
   const handleBookmarkToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!isStudent) return toast({ description: "Please log in as a student to bookmark events." });
+    if (!isStudent) {
+      toast({ description: "Please log in as a student to bookmark events." });
+      return;
+    }
     if (isBookmarked) removeBookmark.mutate({ eventId: event.id });
     else addBookmark.mutate({ eventId: event.id });
   };
@@ -88,6 +91,8 @@ export function EventCard({ event, hideActions = false }: { event: Event, hideAc
           {!hideActions && isStudent && (
             <button 
               onClick={handleBookmarkToggle}
+              aria-label={isBookmarked ? `Remove ${event.title} from saved events` : `Save ${event.title}`}
+              aria-pressed={isBookmarked}
               className="w-8 h-8 rounded-full bg-background/50 backdrop-blur-md flex items-center justify-center hover:bg-primary/20 transition-colors border border-white/10"
             >
               <Heart className={`w-4 h-4 transition-colors ${isBookmarked ? 'fill-primary text-primary' : 'text-white hover:text-primary'}`} />

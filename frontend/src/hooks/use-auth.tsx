@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from "react";
-import { useGetMe, useLogout } from "@workspace/api-client-react";
-import type { UserInfo } from "@workspace/api-client-react/src/generated/api.schemas";
+import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
+import type { UserInfo } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 
@@ -16,6 +16,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: user, isLoading } = useGetMe({
     query: {
+      queryKey: getGetMeQueryKey(),
       retry: false,
       staleTime: 5 * 60 * 1000,
     }

@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { AppLayout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
-import { useListEvents, useGetStudentRegistrations, useGetBookmarks, useListCategories } from "@workspace/api-client-react";
+import { useListEvents, useGetStudentRegistrations, useGetBookmarks, useListCategories, getGetBookmarksQueryKey } from "@workspace/api-client-react";
 import { Input, Select } from "@/components/ui-components";
 import { EventCard } from "@/components/event-card";
 import { Search } from "lucide-react";
-import type { ListEventsStatus } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { ListEventsStatus } from "@workspace/api-client-react";
 
 export default function StudentDashboard() {
   const { user, isLoading } = useAuth();
@@ -19,7 +19,7 @@ export default function StudentDashboard() {
 
   const { data: categories = [] } = useListCategories();
 
-  const { data: events = [], isLoading: loadingEvents } = useListEvents({ 
+  const { data: events = [], isLoading: loadingEvents, isError: eventsFailed, refetch: retryEvents } = useListEvents({
     search: search || undefined,
     category: category || undefined,
     status: statusFilter && statusFilter !== "all" ? statusFilter as ListEventsStatus : undefined
@@ -32,7 +32,7 @@ export default function StudentDashboard() {
   });
 
   const { data: bookmarks = [], isLoading: loadingBookmarks } = useGetBookmarks({
-    query: { queryKey: ["/api/student/bookmarks"], enabled: activeTab === "bookmarks" }
+    query: { queryKey: getGetBookmarksQueryKey(), enabled: activeTab === "bookmarks" }
   });
 
   if (isLoading) {
@@ -94,16 +94,26 @@ export default function StudentDashboard() {
                     />
                   </div>
                   <div className="w-full md:w-48 shrink-0">
-                    <Select options={categoryOptions} value={category} onChange={(e) => setCategory(e.target.value)} className="bg-black/30 border-none">
-                      <option value="">All Categories</option>
-                    </Select>
+                    <Select
+                      aria-label="Category"
+                      options={categoryOptions}
+                      placeholder="All Categories"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="bg-black/30 border-none"
+                    />
                   </div>
                   <div className="w-full md:w-48 shrink-0">
-                    <Select options={statusOptions} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-black/30 border-none" />
+                    <Select aria-label="Status" options={statusOptions} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-black/30 border-none" />
                   </div>
                 </div>
 
-                {loadingEvents ? (
+                {eventsFailed ? (
+                  <div role="alert" className="text-center py-20 glass-panel rounded-xl space-y-4">
+                    <p className="text-destructive text-lg">Could not load events. Please check your connection.</p>
+                    <button onClick={() => retryEvents()} className="text-primary font-semibold hover:underline">Try again</button>
+                  </div>
+                ) : loadingEvents ? (
                   <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                     {[1,2,3].map(i => <div key={i} className="h-[450px] rounded-xl bg-secondary animate-pulse" />)}
                   </div>

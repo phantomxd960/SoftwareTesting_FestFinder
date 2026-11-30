@@ -21,11 +21,18 @@ import EventDetail from "./pages/events/detail";
 import CollegeDetail from "./pages/colleges/detail";
 import NotFound from "./pages/not-found";
 
+// networkMode "always": requests are sent (and fail visibly) even when the
+// browser reports it is offline. The default ("online") pauses them silently,
+// so e.g. "Register Now" kept spinning with no message.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
       retry: 1,
+      networkMode: "always",
+    },
+    mutations: {
+      networkMode: "always",
     },
   },
 });

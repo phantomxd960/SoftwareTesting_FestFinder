@@ -1,23 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { AppLayout } from "@/components/layout";
-import { Card, Input, Button } from "@/components/ui-components";
-import { useStudentLogin } from "@workspace/api-client-react";
+import { Card, Button } from "@/components/ui-components";
 import { useToast } from "@/hooks/use-toast";
-import { getErrorMessage } from "@/lib/utils";
+import { postJson } from "@/lib/http";
 import { GraduationCap, Mail, ArrowRight, RefreshCw, Edit2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PhoneEmailButton } from "@/components/phone-email-button";
 import { useState } from "react";
-
-const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email"),
-  password: z.string().min(1, "Password is required"),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
 
 export default function StudentLogin() {
   const [, setLocation] = useLocation();
@@ -35,21 +24,15 @@ export default function StudentLogin() {
     
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/student/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      
-      const data = await response.json();
-      if (response.ok) {
+      const { ok, data, networkError } = await postJson("/api/auth/student/send-otp", { email });
+      if (networkError) {
+        toast({ title: "Network error", description: data.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "OTP Sent", description: data.message });
         setStep("otp");
       } else {
         toast({ title: "Error", description: data.error || "Failed to send OTP", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Error", description: "Network error", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -61,22 +44,16 @@ export default function StudentLogin() {
 
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/student/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp }),
-      });
-
-      const data = await response.json();
-      if (response.ok) {
+      const { ok, data, networkError } = await postJson("/api/auth/student/verify-otp", { email, otp });
+      if (networkError) {
+        toast({ title: "Network error", description: data.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "Welcome back!", description: "Successfully logged in." });
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
         setLocation("/student/dashboard");
       } else {
         toast({ title: "Error", description: data.error || "Invalid OTP", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Error", description: "Network error", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

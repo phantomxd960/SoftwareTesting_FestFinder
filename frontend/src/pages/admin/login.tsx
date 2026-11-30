@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Building2, Mail, ArrowRight, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { postJson } from "@/lib/http";
 
 const emailSchema = z.object({
   email: z.string().email("Please enter a valid admin email"),
@@ -37,21 +38,16 @@ export default function AdminLogin() {
   const onEmailSubmit = async (data: z.infer<typeof emailSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/admin/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.email }),
-      });
-      const resData = await response.json();
-      if (response.ok) {
+      const { ok, data: resData, networkError } = await postJson("/api/auth/admin/send-otp", { email: data.email });
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "OTP Sent", description: resData.message });
         setEmail(data.email);
         setStep("otp");
       } else {
         toast({ title: "Error", description: resData.error || "Failed to send OTP", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -60,27 +56,19 @@ export default function AdminLogin() {
   const onOtpSubmit = async (data: z.infer<typeof otpSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/admin/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp: data.otp }),
-      });
-      const resData = await response.json();
-      
-      // If 401 but indicates "pending Super Admin approval", we should tell them and maybe redirect or wait
-      if (response.status === 401 && resData.error.includes("pending Super Admin approval")) {
-         toast({ title: "Account Pending", description: resData.error });
-         setLocation("/");
-      }
-      else if (response.ok) {
+      const { ok, status, data: resData, networkError } = await postJson("/api/auth/admin/verify-otp", { email, otp: data.otp });
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (status === 401 && resData.error?.includes("pending Super Admin approval")) {
+        toast({ title: "Account Pending", description: resData.error });
+        setLocation("/admin/pending");
+      } else if (ok) {
         toast({ title: "Welcome back!", description: resData.message });
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
         setLocation("/admin/dashboard");
       } else {
         toast({ title: "Login Failed", description: resData.error || "Invalid OTP", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

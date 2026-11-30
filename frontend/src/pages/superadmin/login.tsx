@@ -7,6 +7,7 @@ import { Card, Input, Button } from "@/components/ui-components";
 import { useToast } from "@/hooks/use-toast";
 import { Crown } from "lucide-react";
 import { useState } from "react";
+import { postJson } from "@/lib/http";
 import { useQueryClient } from "@tanstack/react-query";
 
 const loginSchema = z.object({
@@ -27,23 +28,16 @@ export default function SuperAdminLogin() {
   const onSubmit = async (data: z.infer<typeof loginSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/superadmin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      const resData = await response.json();
-
-      if (response.ok) {
+      const { ok, data: resData, networkError } = await postJson("/api/auth/superadmin/login", data);
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "Authorized", description: "Super Admin access granted." });
         queryClient.setQueryData(["/api/auth/me"], resData.user);
         setLocation("/superadmin/dashboard");
       } else {
         toast({ title: "Access Denied", description: resData.error || "Login Failed", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

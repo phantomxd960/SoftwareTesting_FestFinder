@@ -7,12 +7,16 @@ import { Card, Input, Button } from "@/components/ui-components";
 import { useToast } from "@/hooks/use-toast";
 import { Building2 } from "lucide-react";
 import { useState } from "react";
+import { postJson } from "@/lib/http";
 
 const signupSchema = z.object({
-  fullName: z.string().min(2, "Full name is required"),
+  fullName: z.string().trim().min(2, "Full name is required"),
   email: z.string().email("Valid email required"),
-  collegeName: z.string().min(3, "College name is required"),
-  contactNumber: z.string().min(10, "Valid contact number required"),
+  collegeName: z.string().trim().min(3, "College name is required"),
+  contactNumber: z
+    .string()
+    .transform((s) => s.replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^\+?\d{10,15}$/, "Valid contact number required")),
   designation: z.string().optional(),
 });
 
@@ -39,21 +43,16 @@ export default function AdminSignup() {
   const onSignupSubmit = async (data: z.infer<typeof signupSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/admin/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const resData = await response.json();
-      if (response.ok) {
+      const { ok, data: resData, networkError } = await postJson("/api/auth/admin/signup", data);
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "OTP Sent", description: resData.message });
         setEmail(data.email);
         setStep("otp");
       } else {
         toast({ title: "Registration failed", description: resData.error || "Failed", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -62,24 +61,18 @@ export default function AdminSignup() {
   const onOtpSubmit = async (data: z.infer<typeof otpSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/admin/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp: data.otp }),
-      });
-      const resData = await response.json();
-      
-      if (response.status === 401 && resData.error.includes("pending Super Admin approval")) {
-         toast({ title: "Application Submitted!", description: "Your email is verified. Your request is pending Super Admin approval." });
-         setLocation("/admin/pending");
-      } else if (response.ok) {
+      const { ok, status, data: resData, networkError } = await postJson("/api/auth/admin/verify-otp", { email, otp: data.otp });
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (status === 401 && resData.error?.includes("pending Super Admin approval")) {
+        toast({ title: "Application Submitted!", description: "Your email is verified. Your request is pending Super Admin approval." });
+        setLocation("/admin/pending");
+      } else if (ok) {
         toast({ title: "Application verified", description: "Your account is activated." });
         setLocation("/admin/dashboard");
       } else {
         toast({ title: "Verification Failed", description: resData.error || "Invalid OTP", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

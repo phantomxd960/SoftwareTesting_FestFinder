@@ -7,6 +7,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { format } from "date-fns";
 
+// /api/superadmin/colleges also returns the college admin's id and status
+type CollegeRow = {
+  id: number;
+  name: string;
+  status: string;
+  adminName?: string | null;
+  adminId?: number | null;
+  adminStatus?: string | null;
+  createdAt: string | Date;
+};
+
 export default function SuperAdminDashboard() {
   const { user, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<"pending" | "colleges" | "events">("pending");
@@ -81,7 +92,7 @@ export default function SuperAdminDashboard() {
                   <Button 
                     className="flex-1 md:flex-none bg-emerald-500/20 text-emerald-500 hover:bg-emerald-500/30 border border-emerald-500/30"
                     onClick={() => approveMutation.mutate({ adminId: admin.id })}
-                    isLoading={approveMutation.isPending}
+                    isLoading={approveMutation.isPending && approveMutation.variables?.adminId === admin.id}
                   >
                     <Check className="w-4 h-4 mr-2" /> Approve
                   </Button>
@@ -89,7 +100,7 @@ export default function SuperAdminDashboard() {
                     variant="outline"
                     className="flex-1 md:flex-none text-destructive border-destructive/30 hover:bg-destructive/10"
                     onClick={() => rejectMutation.mutate({ adminId: admin.id })}
-                    isLoading={rejectMutation.isPending}
+                    isLoading={rejectMutation.isPending && rejectMutation.variables?.adminId === admin.id}
                   >
                     <X className="w-4 h-4 mr-2" /> Reject
                   </Button>
@@ -102,7 +113,7 @@ export default function SuperAdminDashboard() {
         {/* Colleges */}
         {activeTab === 'colleges' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {colleges.map(college => (
+            {(colleges as CollegeRow[]).map(college => (
               <Card key={college.id} className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
@@ -111,8 +122,27 @@ export default function SuperAdminDashboard() {
                   <Badge variant={college.status === 'active' ? 'success' : 'destructive'}>{college.status}</Badge>
                 </div>
                 <h3 className="text-lg font-bold text-white mb-1 line-clamp-1">{college.name}</h3>
-                <p className="text-sm text-muted-foreground mb-6">Admin: {college.adminName || 'Unassigned'}</p>
-                <p className="text-xs text-muted-foreground/50 border-t border-white/5 pt-4">Joined {format(new Date(college.createdAt), 'MMM yyyy')}</p>
+                <p className="text-sm text-muted-foreground mb-1">Admin: {college.adminName || 'Unassigned'}</p>
+                {college.adminStatus && college.adminStatus !== "active" && (
+                  <p className="text-xs text-destructive mb-2 uppercase tracking-wider">Admin {college.adminStatus}</p>
+                )}
+                {/* Requirement 5.2: the super admin can suspend a college's admin */}
+                {college.adminId && college.adminStatus === "active" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-3 text-destructive border-destructive/30 hover:bg-destructive/10"
+                    isLoading={suspendMutation.isPending && suspendMutation.variables?.adminId === college.adminId}
+                    onClick={() => {
+                      if (confirm(`Suspend the admin of ${college.name}? They will be logged out immediately.`)) {
+                        suspendMutation.mutate({ adminId: college.adminId! });
+                      }
+                    }}
+                  >
+                    <Ban className="w-4 h-4 mr-2" /> Suspend admin
+                  </Button>
+                )}
+                <p className="text-xs text-muted-foreground/50 border-t border-white/5 pt-4 mt-4">Joined {format(new Date(college.createdAt), 'MMM yyyy')}</p>
               </Card>
             ))}
           </div>

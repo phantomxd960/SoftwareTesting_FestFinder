@@ -1,22 +1,41 @@
-import { useRoute } from "wouter";
+import { Link, useRoute } from "wouter";
 import { AppLayout } from "@/components/layout";
-import { useGetCollege } from "@workspace/api-client-react";
+import { useGetCollege, getGetCollegeQueryKey } from "@workspace/api-client-react";
 import { EventCard } from "@/components/event-card";
 import { useState } from "react";
 import { Building2 } from "lucide-react";
 
-export default function CollegeDetail({ id }: { id?: string }) {
-  const [match, params] = useRoute("/colleges/:id");
-  const collegeId = parseInt(id || params?.id || "0");
-  
-  const { data: college, isLoading } = useGetCollege(collegeId, { query: { enabled: !!collegeId } });
+export default function CollegeDetail() {
+  const [, params] = useRoute("/colleges/:id");
+  const collegeId = parseInt(params?.id || "0");
+
+  const { data: college, isLoading, error, refetch } = useGetCollege(collegeId, { query: { queryKey: getGetCollegeQueryKey(collegeId), enabled: !!collegeId, retry: false } });
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+
+  if (!collegeId || error) {
+    const notFound = !collegeId || (error as any)?.status === 404 || (error as any)?.status === 400;
+    return (
+      <AppLayout>
+        <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+          <h1 className="text-2xl font-display font-bold">{notFound ? "College not found" : "Could not load this college"}</h1>
+          {notFound ? (
+            <Link href="/" className="text-primary font-semibold hover:underline">Back to home</Link>
+          ) : (
+            <button onClick={() => refetch()} className="text-primary font-semibold hover:underline">Try again</button>
+          )}
+        </div>
+      </AppLayout>
+    );
+  }
 
   if (isLoading || !college) {
     return <AppLayout><div className="flex-1 flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"/></div></AppLayout>;
   }
 
-  const events = activeTab === "upcoming" ? college.upcomingEvents : college.pastEvents;
+  // Defensive: never crash the page if a list is missing from the response
+  const upcomingEvents = college.upcomingEvents ?? [];
+  const pastEvents = college.pastEvents ?? [];
+  const events = activeTab === "upcoming" ? upcomingEvents : pastEvents;
 
   return (
     <AppLayout>
@@ -36,13 +55,13 @@ export default function CollegeDetail({ id }: { id?: string }) {
             onClick={() => setActiveTab("upcoming")}
             className={`px-8 py-3 rounded-full text-sm font-semibold transition-all ${activeTab === 'upcoming' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:bg-white/5 hover:text-white'}`}
           >
-            Upcoming Events ({college.upcomingEvents.length})
+            Upcoming Events ({upcomingEvents.length})
           </button>
           <button 
             onClick={() => setActiveTab("past")}
             className={`px-8 py-3 rounded-full text-sm font-semibold transition-all ${activeTab === 'past' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:bg-white/5 hover:text-white'}`}
           >
-            Past Events ({college.pastEvents.length})
+            Past Events ({pastEvents.length})
           </button>
         </div>
 

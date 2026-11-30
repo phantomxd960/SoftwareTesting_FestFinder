@@ -10,10 +10,15 @@ import { GraduationCap } from "lucide-react";
 import { PhoneEmailButton } from "@/components/phone-email-button";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { postJson } from "@/lib/http";
 
 const signupSchema = z.object({
-  fullName: z.string().min(2, "Full name is required"),
-  contactNumber: z.string().min(10, "Valid contact number required"),
+  fullName: z.string().trim().min(2, "Full name is required"),
+  // 10–15 digits, optional leading +; spaces and dashes allowed while typing
+  contactNumber: z
+    .string()
+    .transform((s) => s.replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^\+?\d{10,15}$/, "Valid contact number required")),
   collegeId: z.coerce.number().min(1, "Please select a college"),
   collegeEmail: z.string().email("Valid college email required"),
   collegeIdNumber: z.string().min(2, "ID number is required"),
@@ -55,21 +60,16 @@ export default function StudentSignup() {
   const onSignupSubmit = async (data: z.infer<typeof signupSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/student/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const resData = await response.json();
-      if (response.ok) {
+      const { ok, data: resData, networkError } = await postJson("/api/auth/student/signup", data);
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "OTP Sent", description: resData.message });
         setEmail(data.collegeEmail);
         setStep("otp");
       } else {
         toast({ title: "Registration failed", description: resData.error || "Failed", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -78,22 +78,16 @@ export default function StudentSignup() {
   const onOtpSubmit = async (data: z.infer<typeof otpSchema>) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/student/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp: data.otp }),
-      });
-      const resData = await response.json();
-      
-      if (response.ok) {
+      const { ok, data: resData, networkError } = await postJson("/api/auth/student/verify-otp", { email, otp: data.otp });
+      if (networkError) {
+        toast({ title: "Network error", description: resData.error, variant: "destructive" });
+      } else if (ok) {
         toast({ title: "Verification successful!", description: "Your account is active." });
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
         setLocation("/student/dashboard");
       } else {
         toast({ title: "Verification Failed", description: resData.error || "Invalid OTP", variant: "destructive" });
       }
-    } catch (err) {
-      toast({ title: "Network error", description: "Could not reach server.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -118,7 +112,7 @@ export default function StudentSignup() {
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                  <Input label="Contact Number" placeholder="1234567890" {...registerSignup("contactNumber")} error={signupErrors.contactNumber?.message} />
-                 <Select label="College" options={collegeOptions} disabled={loadingColleges} {...registerSignup("collegeId")} error={signupErrors.collegeId?.message} />
+                 <Select label="College" placeholder="Select your college" options={collegeOptions} disabled={loadingColleges} defaultValue="" {...registerSignup("collegeId")} error={signupErrors.collegeId?.message} />
                </div>
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

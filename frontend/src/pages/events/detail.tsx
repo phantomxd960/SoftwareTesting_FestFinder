@@ -1,6 +1,18 @@
 import { useRoute, Link } from "wouter";
 import { AppLayout } from "@/components/layout";
-import { useGetEvent, useGetStudentRegistrations, useRegisterForEvent, useAddEventReview, useAddBookmark, useRemoveBookmark, useGetBookmarks } from "@workspace/api-client-react";
+import {
+  useGetEvent,
+  useGetStudentRegistrations,
+  useRegisterForEvent,
+  useAddEventReview,
+  useAddBookmark,
+  useRemoveBookmark,
+  useGetBookmarks,
+  getGetEventQueryKey,
+  getGetStudentRegistrationsQueryKey,
+  getGetBookmarksQueryKey,
+  getListEventsQueryKey,
+} from "@workspace/api-client-react";
 import { Card, Badge, Button, StarRating, Textarea } from "@/components/ui-components";
 import { format } from "date-fns";
 import { Calendar, MapPin, Users, Heart, ArrowLeft } from "lucide-react";
@@ -11,9 +23,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getErrorMessage } from "@/lib/utils";
 import { EventCard } from "@/components/event-card";
 
-export default function EventDetail({ id }: { id?: string }) {
+export default function EventDetail() {
   const [, params] = useRoute("/events/:id");
-  const eventId = parseInt(id || params?.id || "0");
+  const eventId = parseInt(params?.id || "0");
 
   const { user } = useAuth();
   const { toast } = useToast();
@@ -24,16 +36,23 @@ export default function EventDetail({ id }: { id?: string }) {
   const [reviewText, setReviewText] = useState("");
 
   // ── All hooks MUST be called unconditionally before any early return ──
-  const { data: event, isLoading } = useGetEvent(eventId, { query: { enabled: !!eventId } });
-  const { data: myRegs } = useGetStudentRegistrations({ query: { enabled: isStudent } });
-  const { data: bookmarks } = useGetBookmarks({ query: { enabled: isStudent } });
+  const { data: event, isLoading, error, refetch } = useGetEvent(eventId, { query: { queryKey: getGetEventQueryKey(eventId), enabled: !!eventId, retry: false } });
+  const { data: myRegs } = useGetStudentRegistrations({ query: { queryKey: getGetStudentRegistrationsQueryKey(), enabled: isStudent } });
+  const { data: bookmarks } = useGetBookmarks({ query: { queryKey: getGetBookmarksQueryKey(), enabled: isStudent } });
+
+  // The generated query keys are ["/api/events/12"], not ["/api/events", 12];
+  // invalidating the wrong key left the page showing stale counts and reviews.
+  const refreshEvent = () => {
+    queryClient.invalidateQueries({ queryKey: getGetEventQueryKey(eventId) });
+    queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
+  };
 
   const registerEvent = useRegisterForEvent({
     mutation: {
       onSuccess: () => {
         toast({ title: "Registration Submitted", description: "Your registration is pending approval." });
-        queryClient.invalidateQueries({ queryKey: ["/api/student/registrations"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/events", eventId] });
+        queryClient.invalidateQueries({ queryKey: getGetStudentRegistrationsQueryKey() });
+        refreshEvent();
       },
       onError: (err) => toast({ title: "Registration Failed", description: getErrorMessage(err), variant: "destructive" }),
     },
@@ -43,7 +62,7 @@ export default function EventDetail({ id }: { id?: string }) {
     mutation: {
       onSuccess: () => {
         toast({ title: "Review Submitted", description: "Thank you for your feedback!" });
-        queryClient.invalidateQueries({ queryKey: ["/api/events", eventId] });
+        refreshEvent();
         setReviewRating(0);
         setReviewText("");
       },
@@ -52,13 +71,37 @@ export default function EventDetail({ id }: { id?: string }) {
   });
 
   const addBookmark = useAddBookmark({
-    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/bookmarks"] }) },
+    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetBookmarksQueryKey() }) },
   });
   const removeBookmark = useRemoveBookmark({
-    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/bookmarks"] }) },
+    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetBookmarksQueryKey() }) },
   });
 
-  // ── Early return AFTER all hooks ──
+  // ── Early returns AFTER all hooks ──
+  if (!eventId || (error as any)?.status === 404 || (error as any)?.status === 400) {
+    return (
+      <AppLayout>
+        <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+          <h1 className="text-3xl font-display font-bold">Event not found</h1>
+          <p className="text-muted-foreground">This event does not exist or has been removed.</p>
+          <Link href={isStudent ? "/student/dashboard" : "/"} className="text-primary font-semibold hover:underline">Back to events</Link>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <AppLayout>
+        <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+          <h1 className="text-2xl font-display font-bold">Could not load this event</h1>
+          <p className="text-muted-foreground">{getErrorMessage(error)}</p>
+          <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
   if (isLoading || !event) {
     return (
       <AppLayout>
@@ -118,6 +161,8 @@ export default function EventDetail({ id }: { id?: string }) {
                     ? removeBookmark.mutate({ eventId: event.id })
                     : addBookmark.mutate({ eventId: event.id })
                 }
+                aria-label={isBookmarked ? "Remove from saved events" : "Save event"}
+                aria-pressed={isBookmarked}
                 className="w-12 h-12 rounded-full bg-black/40 backdrop-blur-xl border border-white/20 flex items-center justify-center hover:bg-primary/20 transition-colors"
               >
                 <Heart className={`w-6 h-6 ${isBookmarked ? "fill-primary text-primary" : "text-white"}`} />
