@@ -9,7 +9,7 @@ test("NET-01 if the event list cannot be loaded the dashboard says so (not 'no e
   await login(await factory.student());
   await page.route(/\/api\/events(\?.*)?$/, (route) => route.abort("failed"));
   await page.goto("/student/dashboard");
-  await expect(page.getByText(/could not load|failed to load|something went wrong|try again/i)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/could not load|failed to load|something went wrong/i).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("No events found matching your criteria.")).toHaveCount(0);
 });
 

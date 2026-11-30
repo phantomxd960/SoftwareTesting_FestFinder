@@ -89,7 +89,7 @@ test("E2E-02 a student registers, the admin approves, the student sees 'approved
   expect(reg.status).toBe("pending");
 
   await page.goto("/student/dashboard");
-  await page.getByRole("button", { name: "My Registrations" }).click();
+  await page.getByRole("button", { name: "My Registrations", exact: true }).click();
   const myReg = page.locator("div.rounded-xl").filter({ hasText: event.title });
   await expect(myReg).toContainText("pending");
 
@@ -106,7 +106,7 @@ test("E2E-02 a student registers, the admin approves, the student sees 'approved
   await adminCtx.close();
 
   await page.reload();
-  await page.getByRole("button", { name: "My Registrations" }).click();
+  await page.getByRole("button", { name: "My Registrations", exact: true }).click();
   await expect(page.locator("div.rounded-xl").filter({ hasText: event.title })).toContainText("approved");
 });
 
@@ -209,7 +209,7 @@ test("E2E-09 a student bookmarks an event and finds it under 'Saved Events'", as
   await page.locator("button:has(svg.lucide-heart)").click();
   await expect.poll(async () => (await db.select().from(schema.bookmarksTable).where(eq(schema.bookmarksTable.userId, student.id))).length).toBe(1);
   await page.goto("/student/dashboard");
-  await page.getByRole("button", { name: "Saved Events" }).click();
+  await page.getByRole("button", { name: "Saved Events", exact: true }).click();
   await expect(page.getByRole("heading", { name: event.title })).toBeVisible();
 
   await page.goto(`/events/${event.id}`);

@@ -16,3 +16,6 @@
   x  17 [webkit] › tests\e2e\workflows.spec.ts:248:1 › E2E-19 searching for a college name lists that college's events (8.2s)
   x  14 [firefox] › tests\e2e\workflows.spec.ts:295:1 › E2E-15 the super admin can suspend an active college admin from the console (30.8s)
   x  18 [webkit] › tests\e2e\workflows.spec.ts:295:1 › E2E-15 the super admin can suspend an active college admin from the console (31.2s)
+  x  2 [webkit] › tests\e2e\access.spec.ts:43:1 › ACC-05 the admin dashboard does not flash 'Unauthorized access' while the session is being checked (1.6s)
+  x  3 [firefox] › tests\e2e\access.spec.ts:43:1 › ACC-05 the admin dashboard does not flash 'Unauthorized access' while the session is being checked (2.5s)
+  x  1 [chromium] › tests\e2e\access.spec.ts:43:1 › ACC-05 the admin dashboard does not flash 'Unauthorized access' while the session is being checked (2.4s)

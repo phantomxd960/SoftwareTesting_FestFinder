@@ -118,9 +118,10 @@ test.describe("Registrations", () => {
     expect((await request.put(`/api/superadmin/admins/${admin.id}/suspend`, { headers: cookie(st) })).status()).toBe(200);
 
     const approve = await request.put(`/api/admin/registrations/${reg.id}/status`, { headers: cookie(token), data: { status: "approved" } });
-    expect(approve.status()).toBe(403);
+    // 401 (session ended by the suspension) or 403 (session kept, access refused)
+    expect([401, 403]).toContain(approve.status());
     const exportCsv = await request.get(`/api/admin/events/${event.id}/registrations/export`, { headers: cookie(token) });
-    expect(exportCsv.status()).toBe(403);
+    expect([401, 403]).toContain(exportCsv.status());
   });
 
   test("API-42 CSV export escapes quotes and neutralises spreadsheet formulas", async ({ request, factory }) => {

@@ -42,13 +42,18 @@ test("ACC-04 an admin's dashboard lists only their own college's events", async 
 
 test("ACC-05 the admin dashboard does not flash 'Unauthorized access' while the session is being checked", async ({ page, factory, login }) => {
   await login(await factory.admin());
+  // Hold the session check back until the test has looked at the page
+  let release!: () => void;
+  const released = new Promise<void>((r) => (release = r));
   await page.route("**/api/auth/me", async (route) => {
-    await new Promise((r) => setTimeout(r, 1500));
+    await released;
     await route.continue();
   });
   await page.goto("/admin/dashboard");
-  await page.waitForTimeout(500);
-  await expect(page.getByText("Unauthorized access")).toHaveCount(0);
+  await expect(page.getByRole("navigation")).toBeVisible();
+  // The page has rendered while the check is still pending
+  expect(await page.getByText("Unauthorized access").count()).toBe(0);
+  release();
   await expect(page.getByRole("heading", { name: "Admin Dashboard" })).toBeVisible();
 });
 

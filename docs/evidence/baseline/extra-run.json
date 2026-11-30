@@ -1,5 +1,5 @@
 {
-  "note": "Tests added or extended after the main baseline run, executed against the original application code (commit 609dffe + tests).",
+  "note": "Tests added or rewritten after the main baseline run, executed against the original application code (tests from commit 98059a7 and later). ACC-05 was rewritten because the first version passed by checking the page before the session check had finished.",
   "results": {
     "API-54": {
       "api": "failed"
@@ -35,6 +35,11 @@
       "webkit": "failed"
     },
     "E2E-15": {
+      "chromium": "failed",
+      "firefox": "failed",
+      "webkit": "failed"
+    },
+    "ACC-05": {
       "chromium": "failed",
       "firefox": "failed",
       "webkit": "failed"
