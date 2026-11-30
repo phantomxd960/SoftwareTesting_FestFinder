@@ -1,0 +1,43 @@
+{
+  "note": "Tests added or extended after the main baseline run, executed against the original application code (commit 609dffe + tests).",
+  "results": {
+    "API-54": {
+      "api": "failed"
+    },
+    "API-53": {
+      "api": "failed"
+    },
+    "API-51": {
+      "api": "failed"
+    },
+    "API-11": {
+      "api": "failed"
+    },
+    "API-30": {
+      "api": "failed"
+    },
+    "API-52": {
+      "api": "failed"
+    },
+    "SES-09": {
+      "chromium": "pass",
+      "firefox": "pass",
+      "webkit": "failed"
+    },
+    "SES-08": {
+      "chromium": "failed",
+      "firefox": "failed",
+      "webkit": "failed"
+    },
+    "E2E-19": {
+      "chromium": "failed",
+      "firefox": "failed",
+      "webkit": "failed"
+    },
+    "E2E-15": {
+      "chromium": "failed",
+      "firefox": "failed",
+      "webkit": "failed"
+    }
+  }
+}

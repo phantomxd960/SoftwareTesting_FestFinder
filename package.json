@@ -20,7 +20,16 @@
   },
   "private": true,
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.20.0",
+    "dotenv": "^17.4.1",
+    "pg": "^8.20.0",
+    "prettier": "^3.8.1",
+    "tsx": "catalog:",
     "typescript": "~5.9.2",
-    "prettier": "^3.8.1"
+    "vitest": "^3.2.7",
+    "@workspace/db": "workspace:*",
+    "drizzle-orm": "catalog:"
   }
 }

@@ -1,7 +1,7 @@
 /**
  * Demo / test data for FestFinder.
  *
- *   pnpm db:seed          (from the project root; wipes and re-seeds DATABASE_URL)
+ *   pnpm db:seed          (from the project root; runs src/run-seed.ts)
  *
  * The same `seed()` function is used by the Playwright global setup to reset
  * the separate test database before every test run. All dates are relative to
@@ -298,24 +298,4 @@ export async function seed(db: Db) {
   await db.insert(bookmarksTable).values({ userId: userIds.asha, eventId: incident });
 
   return { colleges, userIds };
-}
-
-// Run directly: tsx src/seed.ts
-const isMain = process.argv[1]?.replace(/\\/g, "/").endsWith("/seed.ts");
-if (isMain) {
-  const { config } = await import("dotenv");
-  const path = await import("path");
-  config({ path: path.resolve(import.meta.dirname, "..", "..", "..", ".env"), quiet: true });
-  const { db, pool } = await import("./index");
-  seed(db)
-    .then(() => {
-      console.log("Database seeded.");
-      console.log(`Super admin: ${SUPER_ADMIN.email} / ${SUPER_ADMIN.password}`);
-      console.log("Students and college admins log in with an email OTP (printed in the server console).");
-    })
-    .catch((e) => {
-      console.error(e);
-      process.exitCode = 1;
-    })
-    .finally(() => pool.end());
 }

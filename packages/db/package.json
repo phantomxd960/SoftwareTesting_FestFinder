@@ -11,7 +11,7 @@
   "scripts": {
     "push": "drizzle-kit push --config ./drizzle.config.ts",
     "push-force": "drizzle-kit push --force --config ./drizzle.config.ts",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/run-seed.ts"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
