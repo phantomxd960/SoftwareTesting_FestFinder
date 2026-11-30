@@ -1,12 +1,22 @@
 {
-  "name": "workspace",
+  "name": "festfinder",
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "preinstall": "del package-lock.json yarn.lock 2>nul",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
-    "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+    "start": "node scripts/start.mjs",
+    "start:fresh": "node scripts/start.mjs --fresh",
+    "dev": "pnpm -r --parallel --filter ./backend --filter ./frontend run dev",
+    "build": "pnpm --filter ./frontend run build && pnpm --filter ./backend run build",
+    "serve": "cd backend && node dist/index.cjs",
+    "db:up": "docker compose up -d --wait",
+    "db:push": "pnpm --filter @workspace/db run push-force",
+    "db:seed": "pnpm --filter @workspace/db run seed",
+    "db:reset": "pnpm run db:push && pnpm run db:seed",
+    "typecheck": "tsc --build && pnpm -r --filter ./frontend --filter ./backend run typecheck",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=api --project=chromium",
+    "test:report": "playwright show-report"
   },
   "private": true,
   "devDependencies": {

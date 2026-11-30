@@ -49,3 +49,15 @@ Thumbs.db
 node_modules/
 .local/
 .env
+# Local environment and runtime data
+.env
+.env.*
+!.env.example
+backend/uploads/
+backend/dist/
+frontend/dist/
+
+# Test output
+test-results/
+playwright-report/
+blob-report/

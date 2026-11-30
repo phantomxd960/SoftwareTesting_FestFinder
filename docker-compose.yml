@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: festfinder-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: festfinder
+      POSTGRES_PASSWORD: festfinder
+      POSTGRES_DB: festfinder
+    ports:
+      - "5433:5432"
+    volumes:
+      - festfinder-data:/var/lib/postgresql/data
+      # Creates the separate database used by the automated tests.
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U festfinder"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  festfinder-data:
