@@ -24,7 +24,7 @@ const TEAM = [
   { roll: "IMT2023048", name: "Bhushitha Nagendra Kumar" },
 ];
 const COURSE = "CSE 731 – Software Testing · Term I 2026-27";
-const REPO_URL = "https://github.com/phantomxd960/Software_Testing_Final_Project";
+const REPO_URL = "https://github.com/phantomxd960/SoftwareTesting_FestFinder";
 const PDF_NAME = `${TEAM.map((t) => t.roll).join("_")}.pdf`;
 // ---------------------------------------------------------------------------
 
