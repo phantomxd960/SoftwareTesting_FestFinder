@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FestFinder – Software Testing Project Report</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1f2328; font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4mm; color: #0b3d63; }
+  h2 { font-size: 15pt; color: #0b3d63; border-bottom: 2px solid #0b3d63; padding-bottom: 1.5mm; margin: 8mm 0 3mm; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 2mm; color: #13385a; }
+  h2.page { break-before: page; }
+  p { margin: 1.5mm 0 2.5mm; }
+  ul, ol { margin: 1mm 0 2mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f2f4f7; padding: 0 1mm; border-radius: 2px; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9pt; }
+  th, td { border: 1px solid #d0d7de; padding: 1.2mm 1.6mm; vertical-align: top; text-align: left; }
+  th { background: #eef3f8; font-weight: 600; }
+  tr { break-inside: avoid; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .sub { font-size: 13pt; color: #445; margin-bottom: 10mm; }
+  .cover table { width: 70%; font-size: 11pt; }
+  .cover .meta { margin-top: 10mm; color: #445; font-size: 10.5pt; }
+  .kpis { display: flex; gap: 3mm; margin: 3mm 0 4mm; }
+  .kpi { flex: 1; border: 1px solid #d0d7de; border-radius: 3mm; padding: 2.5mm 3mm; background: #f8fafc; }
+  .kpi b { display: block; font-size: 17pt; color: #0b3d63; }
+  .kpi span { font-size: 8.5pt; color: #57606a; }
+  td.id, span.id { font-family: Consolas, monospace; font-weight: 600; white-space: nowrap; }
+  table.tc td, table.tc th { font-size: 8pt; padding: 0.9mm 1.2mm; }
+  table.tc td:nth-child(2) { width: 52%; }
+  table.tc tr.sub th { font-weight: 500; font-size: 7.5pt; text-align: center; }
+  td.pass { background: #e6f4ea; color: #1a7f37; text-align: center; font-weight: 600; }
+  td.fail { background: #fde7e9; color: #b42318; text-align: center; font-weight: 600; }
+  td.flaky { background: #fff4ce; color: #8a6100; text-align: center; font-weight: 600; }
+  td.na { color: #aaa; text-align: center; }
+  td.bugref { font-family: Consolas, monospace; font-size: 7.5pt; color: #b42318; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.failn { color: #b42318; font-weight: 600; }
+  .technique { color: #57606a; font-size: 9pt; font-style: italic; margin-top: -1mm; }
+  .count { color: #57606a; font-weight: 400; font-size: 10pt; }
+  .bar { display: flex; height: 3.2mm; width: 34mm; border-radius: 1mm; overflow: hidden; background: #eee; }
+  .bar .ok { background: #2da44e; } .bar .ko { background: #cf222e; }
+  .sev { font-weight: 700; padding: 0 1.5mm; border-radius: 1mm; }
+  .sev.critical { background: #8b0000; color: #fff; } .sev.high { background: #cf222e; color: #fff; }
+  .sev.medium { background: #f5a623; color: #222; } .sev.low { background: #dbe4ee; color: #222; }
+  td.sev { text-align: center; }
+  section.bug { border: 1px solid #d0d7de; border-radius: 2mm; padding: 2mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+  section.bug h3 { margin: 1mm 0 1.5mm; }
+  section.bug table.meta { margin: 0 0 1.5mm; } section.bug table.meta td { border: none; padding: 0 3mm 0 0; font-size: 8.5pt; }
+  section.bug dl { margin: 0; display: grid; grid-template-columns: 30mm 1fr; gap: 0.8mm 3mm; font-size: 9pt; }
+  section.bug dt { font-weight: 600; color: #13385a; } section.bug dd { margin: 0; } section.bug ol { margin: 0; padding-left: 4.5mm; }
+  .diagram { border: 1px solid #d0d7de; border-radius: 2mm; padding: 2mm; margin: 2mm 0; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .note { background: #f6f8fa; border-left: 3px solid #0b3d63; padding: 2mm 3mm; margin: 2mm 0; font-size: 9.3pt; }
+</style></head><body>
+
+<div class="cover">
+  <h1>Testing FestFinder</h1>
+  <div class="sub">End-to-end testing of a college fest portal with Playwright<br>CSE 731 – Software Testing · Term I 2026-27 · Final project</div>
+  <table><thead><tr><th>Roll number</th><th>Name</th></tr></thead>
+  <tbody><tr><td>IMT2023031</td><td>M. S. Vijay Vignesh</td></tr><tr><td>IMT2023048</td><td>Bhushitha Nagendra Kumar</td></tr></tbody></table>
+  <div class="meta">
+    Repository: <b>https://github.com/phantomxd960/Software_Testing_Final_Project</b><br>
+    Final test run: 30 November 2026 at 8:30 pm<br>
+    54 API test cases · 76 end-to-end test cases × 3 browsers · 61 unit tests · 41 defects reported
+  </div>
+</div>
+
+<h2 class="page">Summary</h2>
+<div class="kpis">
+  <div class="kpi"><b>130</b><span>Playwright test cases (54 API + 76 E2E)</span></div>
+  <div class="kpi"><b>282</b><span>executions per full run (E2E × 3 browsers)</span></div>
+  <div class="kpi"><b>41</b><span>defects reported (3 critical, 10 high)</span></div>
+  <div class="kpi"><b>282/282</b><span>passing on the fixed code (+ 61/61 unit)</span></div>
+</div>
+<p>We tested <b>FestFinder</b>, a web portal on which colleges publish fest events and students register for them.
+The application has three roles – student, college admin and super admin – and uses email one-time codes (OTP) for login.
+We first made the project runnable (it did not install or build on a fresh machine), wrote an automated test suite with
+<b>Playwright</b>, ran it against the <b>unchanged application</b>, recorded every failure as a defect, fixed the defects one by one and
+ran the suite again. Results below come from the JSON reports of these runs (<code>docs/evidence/</code>).</p>
+<table><thead><tr><th rowspan="2">Project</th><th rowspan="2">Tests</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th></tr>
+<tr><th>Pass</th><th>Fail</th><th></th><th>Pass</th><th>Fail</th><th></th></tr></thead>
+<tbody><tr><td>API (no browser)</td>
+    <td>54</td><td class="num">28</td><td class="num failn">26</td><td><div class="bar"><div class="ok" style="width:52%"></div><div class="ko" style="width:48%"></div></div></td>
+    <td class="num">54</td><td class="num ">0</td><td><div class="bar"><div class="ok" style="width:100%"></div><div class="ko" style="width:0%"></div></div></td></tr><tr><td>Chromium</td>
+    <td>76</td><td class="num">53</td><td class="num failn">23</td><td><div class="bar"><div class="ok" style="width:70%"></div><div class="ko" style="width:30%"></div></div></td>
+    <td class="num">76</td><td class="num ">0</td><td><div class="bar"><div class="ok" style="width:100%"></div><div class="ko" style="width:0%"></div></div></td></tr><tr><td>Firefox</td>
+    <td>76</td><td class="num">53</td><td class="num failn">23</td><td><div class="bar"><div class="ok" style="width:70%"></div><div class="ko" style="width:30%"></div></div></td>
+    <td class="num">76</td><td class="num ">0</td><td><div class="bar"><div class="ok" style="width:100%"></div><div class="ko" style="width:0%"></div></div></td></tr><tr><td>WebKit</td>
+    <td>76</td><td class="num">46</td><td class="num failn">30</td><td><div class="bar"><div class="ok" style="width:61%"></div><div class="ko" style="width:39%"></div></div></td>
+    <td class="num">76</td><td class="num ">0</td><td><div class="bar"><div class="ok" style="width:100%"></div><div class="ko" style="width:0%"></div></div></td></tr>
+<tr><th>Total</th><th>282</th><th class="num">180</th><th class="num">102</th><th></th><th class="num">282</th><th class="num">0</th><th></th></tr></tbody></table>
+<p class="technique">"Original code" combines the baseline run (run 4: 272 executions) with run 5, in which tests added or rewritten
+later were executed on the same unchanged code – so every test below has a result on both versions.</p>
+<p>The brief asks for end-to-end tests of registration/authentication, adding and editing records with the database updated,
+and other critical workflows, plus negative cases (network failures, unauthorized access, form validation) using a client-side
+technique. The suite covers all of these and uses <b>both</b> techniques from the brief: <b>bypass testing</b> (BYP-01…11) and
+<b>session-data testing</b> (SES-01…09).</p>
+
+<h2>1. Application under test</h2>
+<p>FestFinder (repository <code>bhushitha16/FestFinder</code>, branch <code>final</code>) is a TypeScript monorepo:</p>
+<ul>
+  <li><b>Frontend</b> (<code>frontend/</code>): React 19 single-page app, Vite, Tailwind, TanStack Query, API hooks generated from an OpenAPI spec.</li>
+  <li><b>Backend</b> (<code>backend/</code>): Node.js + Express 5 REST API under <code>/api</code>, cookie sessions stored in the database, file uploads with multer.</li>
+  <li><b>Database</b> (<code>packages/db/</code>): PostgreSQL 16 through Drizzle ORM – users, colleges, events, registrations, reviews, bookmarks, photos, sessions, login attempts.</li>
+  <li><b>Email</b>: OTP and status emails through a Google Apps Script web app; when not configured (local runs, tests) the message is printed to the server log.</li>
+</ul>
+<table><thead><tr><th>Role</th><th>Main features</th></tr></thead><tbody>
+<tr><td>Student</td><td>Sign up with college email and ID, OTP login, browse/search/filter events, register (pending → approved/rejected), bookmark, review attended events.</td></tr>
+<tr><td>College admin</td><td>Apply for a college (one admin per college), OTP login after super-admin approval, create/edit/delete events and sub-events, approve/reject registrations, CSV export, photo gallery, leave the platform.</td></tr>
+<tr><td>Super admin</td><td>Separate password login, approve/reject/suspend college admins, platform statistics, all colleges and events.</td></tr>
+</tbody></table>
+
+<h2 class="page">2. Architecture</h2>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4a5a"/>
+    </marker>
+    <marker id="arrowT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a3ffc"/>
+    </marker>
+  </defs>
+
+  <!-- Application area -->
+  <rect x="10" y="10" width="980" height="400" rx="10" fill="#f6f9fc" stroke="#c9d6e3"/>
+  <text x="26" y="34" font-size="14" font-weight="700" fill="#0b3d63">FestFinder application</text>
+
+  <!-- Browser -->
+  <rect x="30" y="52" width="270" height="250" rx="8" fill="#ffffff" stroke="#2f6fab" stroke-width="1.5"/>
+  <text x="45" y="76" font-size="13.5" font-weight="700" fill="#2f6fab">Browser – React 19 SPA</text>
+  <text x="45" y="98" font-size="11" fill="#333">frontend/ (Vite, Tailwind, wouter)</text>
+  <text x="45" y="124" font-size="11" fill="#333">• Student pages: sign-up, OTP login,</text>
+  <text x="57" y="140" font-size="11" fill="#333">dashboard, event, college</text>
+  <text x="45" y="160" font-size="11" fill="#333">• College admin: apply, events,</text>
+  <text x="57" y="176" font-size="11" fill="#333">registrations, gallery, CSV export</text>
+  <text x="45" y="196" font-size="11" fill="#333">• Super admin console</text>
+  <text x="45" y="220" font-size="11" fill="#333">• TanStack Query + API hooks generated</text>
+  <text x="57" y="236" font-size="11" fill="#333">from packages/api-spec (OpenAPI)</text>
+  <rect x="45" y="252" width="240" height="36" rx="5" fill="#eaf2fb" stroke="#9bbbe0"/>
+  <text x="56" y="268" font-size="10.5" fill="#1d4f80">Cookie: session=&lt;64-hex token&gt;</text>
+  <text x="56" y="282" font-size="10.5" fill="#1d4f80">HttpOnly · SameSite=Lax</text>
+
+  <!-- Backend -->
+  <rect x="370" y="52" width="290" height="250" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="385" y="76" font-size="13.5" font-weight="700" fill="#1a7f37">Backend – Node.js · Express 5</text>
+  <text x="385" y="98" font-size="11" fill="#333">backend/ · one process also serves the built SPA</text>
+  <text x="385" y="124" font-size="11" fill="#333">Routes under /api:</text>
+  <text x="397" y="140" font-size="11" fill="#333">auth · events · registrations · colleges</text>
+  <text x="397" y="156" font-size="11" fill="#333">bookmarks · superadmin · uploads</text>
+  <text x="385" y="180" font-size="11" fill="#333">lib/auth.ts – session lookup, requireActiveAdmin</text>
+  <text x="385" y="196" font-size="11" fill="#333">lib/validation.ts – zod rules (unit tested)</text>
+  <text x="385" y="212" font-size="11" fill="#333">lib/cleanup.ts – transactional deletes</text>
+  <text x="385" y="228" font-size="11" fill="#333">multer – image uploads to backend/uploads</text>
+  <text x="385" y="244" font-size="11" fill="#333">lib/mail.ts – OTP and status emails</text>
+
+  <!-- Database -->
+  <rect x="730" y="52" width="240" height="250" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+  <text x="745" y="76" font-size="13.5" font-weight="700" fill="#8250df">PostgreSQL 16 (Docker)</text>
+  <text x="745" y="98" font-size="11" fill="#333">packages/db – Drizzle ORM schema</text>
+  <text x="745" y="124" font-size="11" fill="#333">users · student_profiles</text>
+  <text x="745" y="140" font-size="11" fill="#333">admin_profiles · colleges</text>
+  <text x="745" y="156" font-size="11" fill="#333">events · registrations</text>
+  <text x="745" y="172" font-size="11" fill="#333">reviews · bookmarks · event_photos</text>
+  <text x="745" y="188" font-size="11" fill="#333">sessions · login_attempts</text>
+  <rect x="745" y="214" width="210" height="72" rx="5" fill="#f3eefc" stroke="#c4b0ef"/>
+  <text x="756" y="234" font-size="10.5" fill="#5a32a3">festfinder – development / demo</text>
+  <text x="756" y="252" font-size="10.5" fill="#5a32a3">festfinder_test – recreated and</text>
+  <text x="756" y="268" font-size="10.5" fill="#5a32a3">seeded before every test run</text>
+
+  <!-- arrows app -->
+  <line x1="300" y1="150" x2="368" y2="150" stroke="#3b4a5a" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="368" y1="172" x2="302" y2="172" stroke="#3b4a5a" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="306" y="141" font-size="10" fill="#3b4a5a">HTTP /api</text>
+  <text x="306" y="190" font-size="10" fill="#3b4a5a">JSON / CSV</text>
+  <line x1="660" y1="160" x2="728" y2="160" stroke="#3b4a5a" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="667" y="151" font-size="10" fill="#3b4a5a">SQL</text>
+
+  <!-- External services -->
+  <rect x="370" y="330" width="290" height="62" rx="8" fill="#fffaf0" stroke="#d4a72c"/>
+  <text x="385" y="352" font-size="12" font-weight="700" fill="#7d5a00">Email</text>
+  <text x="385" y="370" font-size="10.5" fill="#333">Google Apps Script web app (production)</text>
+  <text x="385" y="385" font-size="10.5" fill="#333">printed to the server log when not configured</text>
+  <line x1="515" y1="302" x2="515" y2="328" stroke="#3b4a5a" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="30" y="330" width="270" height="62" rx="8" fill="#fffaf0" stroke="#d4a72c"/>
+  <text x="45" y="352" font-size="12" font-weight="700" fill="#7d5a00">phone.email (third party)</text>
+  <text x="45" y="370" font-size="10.5" fill="#333">sign-in widget script on login pages;</text>
+  <text x="45" y="385" font-size="10.5" fill="#333">backend fetches user JSON from it</text>
+  <line x1="165" y1="302" x2="165" y2="328" stroke="#3b4a5a" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Testing area -->
+  <rect x="10" y="425" width="980" height="205" rx="10" fill="#faf7ff" stroke="#c9b6f2"/>
+  <text x="26" y="449" font-size="14" font-weight="700" fill="#5a32a3">Test harness</text>
+
+  <rect x="30" y="465" width="270" height="148" rx="8" fill="#ffffff" stroke="#8a3ffc" stroke-width="1.5"/>
+  <text x="45" y="489" font-size="13" font-weight="700" fill="#8a3ffc">Playwright Test</text>
+  <text x="45" y="510" font-size="11" fill="#333">projects: api · chromium · firefox · webkit</text>
+  <text x="45" y="528" font-size="11" fill="#333">4 parallel workers, time zone Asia/Kolkata</text>
+  <text x="45" y="546" font-size="11" fill="#333">page.route() – bypass &amp; fault injection</text>
+  <text x="45" y="564" font-size="11" fill="#333">context cookies – session-data tests</text>
+  <text x="45" y="582" font-size="11" fill="#333">reports: HTML · JSON · JUnit · traces</text>
+  <text x="45" y="600" font-size="11" fill="#333">page objects: tests/support/pages.ts</text>
+
+  <rect x="370" y="465" width="290" height="148" rx="8" fill="#ffffff" stroke="#8a3ffc" stroke-width="1.5"/>
+  <text x="385" y="489" font-size="13" font-weight="700" fill="#8a3ffc">App under test (production build)</text>
+  <text x="385" y="510" font-size="11" fill="#333">started by playwright.config.ts webServer</text>
+  <text x="385" y="528" font-size="11" fill="#333">http://localhost:5181</text>
+  <text x="385" y="546" font-size="11" fill="#333">DATABASE_URL = festfinder_test</text>
+  <text x="385" y="564" font-size="11" fill="#333">emails go to the log (no mail service)</text>
+  <text x="385" y="588" font-size="11" font-weight="600" fill="#8a3ffc">Vitest</text>
+  <text x="430" y="588" font-size="11" fill="#333">→ lib/validation.ts (unit tests)</text>
+
+  <rect x="730" y="465" width="240" height="148" rx="8" fill="#ffffff" stroke="#8a3ffc" stroke-width="1.5"/>
+  <text x="745" y="489" font-size="13" font-weight="700" fill="#8a3ffc">Fixtures (tests/support)</text>
+  <text x="745" y="510" font-size="11" fill="#333">factory – unique colleges, users,</text>
+  <text x="757" y="526" font-size="11" fill="#333">events per test (isolation)</text>
+  <text x="745" y="546" font-size="11" fill="#333">login – session row + cookie</text>
+  <text x="745" y="566" font-size="11" fill="#333">otp – reads the issued code</text>
+  <text x="745" y="586" font-size="11" fill="#333">db – verifies every UI change</text>
+
+  <line x1="300" y1="530" x2="368" y2="530" stroke="#8a3ffc" stroke-width="1.6" marker-end="url(#arrowT)"/>
+  <text x="304" y="520" font-size="10" fill="#8a3ffc">drives</text>
+  <line x1="165" y1="465" x2="165" y2="394" stroke="#8a3ffc" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrowT)"/>
+  <text x="172" y="440" font-size="10" fill="#8a3ffc">browsers</text>
+  <line x1="850" y1="465" x2="850" y2="304" stroke="#8a3ffc" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrowT)"/>
+  <text x="857" y="440" font-size="10" fill="#8a3ffc">SQL (test DB)</text>
+  <line x1="660" y1="540" x2="728" y2="540" stroke="#8a3ffc" stroke-width="1.6" marker-end="url(#arrowT)" marker-start="url(#arrowT)"/>
+</svg>
+</div>
+<p>The browser talks to the backend only through <code>/api</code>. Login state is an <b>HttpOnly cookie</b> named <code>session</code>
+holding a random 64-character token; the server looks the token up in the <code>sessions</code> table on every request. In
+production one Node process serves both the API and the built frontend. The tests start that same production build on port 5181
+against a separate database (<code>festfinder_test</code>), which <code>tests/global-setup.ts</code> recreates and seeds before every run.
+Test fixtures also connect to this database directly: they create the users and events a test needs and <b>check the database after
+every UI action</b>.</p>
+
+<h2>3. Tool choice</h2>
+<table><thead><tr><th>Need</th><th>Playwright</th><th>Selenium</th><th>Cypress</th></tr></thead><tbody>
+<tr><td>Chromium, Firefox and WebKit (Safari engine)</td><td>Yes, bundled</td><td>Yes, with separate drivers</td><td>No WebKit (experimental)</td></tr>
+<tr><td>Intercept / rewrite / fail requests (bypass and network tests)</td><td><code>page.route()</code> built in</td><td>Needs a proxy</td><td><code>cy.intercept()</code></td></tr>
+<tr><td>Cookies and session data</td><td><code>context.addCookies()</code>, isolated contexts</td><td>Possible</td><td>Possible, one tab only</td></tr>
+<tr><td>Several users at once (admin + student + super admin)</td><td>Several browser contexts in one test</td><td>Several drivers</td><td>Not supported</td></tr>
+<tr><td>HTTP API tests in the same runner</td><td><code>request</code> fixture</td><td>No</td><td><code>cy.request()</code></td></tr>
+<tr><td>Evidence: traces, screenshots, video, JSON/JUnit</td><td>Built in</td><td>Add-ons</td><td>Partly built in</td></tr>
+</tbody></table>
+<p>We chose <b>Playwright</b> (with TypeScript, like the application). The deciding points were WebKit support – it found a
+Safari-only login bug (BUG-11) – multi-user workflows in one test, and <code>page.route()</code> for bypass testing and fault
+injection. <b>Vitest</b> runs the unit tests of the server's validation rules. Postman was not needed because Playwright's
+<code>request</code> fixture covers the API tests.</p>
+
+<h2 class="page">4. Test design</h2>
+<table><thead><tr><th>Technique</th><th>How it is applied</th><th>Tests</th></tr></thead><tbody>
+<tr><td>Functional E2E with database checks</td><td>Every create/update/delete done through the UI is followed by a query on the test database (row exists, fields match, related rows removed).</td><td>AUTH, E2E</td></tr>
+<tr><td><b>Bypass testing</b></td><td>Client-side checks are skipped on purpose: the outgoing request is rewritten with <code>page.route()</code> (invalid email, extra <code>role</code>/<code>status</code> fields, deadline after event date, another college's id, rating 9, redirected OTP route); disabled buttons are re-enabled; the API is called directly from the page. The server must still enforce the rule.</td><td>BYP-01…11</td></tr>
+<tr><td><b>Session-data testing</b></td><td>The <code>session</code> cookie is forged, expired, revoked in the database, removed in another tab, or valid but for the wrong role; the <code>/api/auth/me</code> response is faked to claim super admin; an admin is suspended while logged in.</td><td>SES-01…09</td></tr>
+<tr><td>Equivalence partitioning / boundary values</td><td>Lengths (name, title, description), contact digits (9/10/15/16), deadline = event date vs one minute later, seats, ratings 0/1/5/6/3.5, OTP 5/6/7 digits.</td><td>VAL, UNIT</td></tr>
+<tr><td>Fault injection</td><td>Aborted requests, HTTP 500, HTML 502 from a proxy, slow responses, offline browser, blocked third-party script.</td><td>NET-01…08</td></tr>
+<tr><td>Access control</td><td>Each role opens pages and endpoints of the other roles.</td><td>ACC, API-24/46</td></tr>
+<tr><td>Concurrency</td><td>10 students register for 3 seats at the same instant; one student double-clicks.</td><td>API-37, API-38</td></tr>
+<tr><td>Contract check</td><td>API responses compared with the OpenAPI specification shipped in the repository.</td><td>API-53</td></tr>
+</tbody></table>
+<div class="note"><b>Test isolation.</b> Tests run in parallel (4 workers, three browsers). Each test creates its own uniquely named college, users and
+events through the <code>factory</code> fixture, so no test depends on another. The seed data (8 events, 3 colleges, 7 users) is only read.
+<b>OTP login</b>: the app emails a 6-digit code; tests read the code the server stored in the database (what the email would contain), so the
+real OTP screens are exercised without an email service. Where login itself is not under test, the <code>login</code> fixture creates a
+session row and sets the cookie directly.</div>
+
+<h2>5. Problems faced while testing</h2>
+<ol>
+  <li><b>The project could not be installed or built.</b> The workspace was set up for Replit (Linux): it removed the Windows binaries of esbuild, Rollup and Tailwind and ran an <code>sh</code>-only pre-install hook; the frontend imported two files that did not exist. We fixed the setup first (BUG-12, BUG-29) and restructured the repository into <code>frontend/</code>, <code>backend/</code>, <code>packages/</code>.</li>
+  <li><b>Email OTP login.</b> Every student and admin login needs a code sent by email. Tests read the stored code from the database; the server prints mails to its log when no mail service is configured, so the app can also be demonstrated offline.</li>
+  <li><b>Third-party script.</b> The login pages load a script from phone.email. Tests block it so they do not depend on an external service; NET-08 checks the page still works without it.</li>
+  <li><b>Time zones.</b> Dates are stored in UTC and edited in local time. Browsers run in <code>Asia/Kolkata</code>; this exposed a 5½-hour shift on every event edit (BUG-10).</li>
+  <li><b>React ignores clicks on disabled buttons</b> even after the <code>disabled</code> attribute is removed from the DOM, so for BYP-07/08 the bypass sends the request the button would have sent.</li>
+  <li><b>Labels not linked to inputs</b> meant fields could not be found by label; tests used placeholders and a label-sibling locator, and VAL-12 reports the accessibility defect.</li>
+  <li><b>False passes.</b> Two tests (SES-08, ACC-05) first passed on the original code only because they checked the page before it had finished loading. We rewrote them to wait for the session check (and, for ACC-05, to hold that request back) and re-ran them on the original code, where they fail as they should.</li>
+  <li><b>Flaky selectors.</b> <code>getByPlaceholder("123456")</code> also matched the contact field ("1234567890"); cookies added with a page URL were scoped to that path. Both were test-script mistakes, fixed before the baseline run.</li>
+</ol>
+
+<h2 class="page">6. Browser compatibility</h2>
+<p>All 76 end-to-end tests run in Chromium (Chrome/Edge engine), Firefox and WebKit (Safari engine), desktop size, time zone Asia/Kolkata.</p>
+<table><thead><tr><th>Browser</th><th>Original code</th><th>Fixed code</th><th>Browser-specific findings</th></tr></thead><tbody>
+<tr><td>Chromium</td><td>53 / 76 pass</td><td>76 / 76 pass</td><td>None; same defects as the other browsers.</td></tr>
+<tr><td>Firefox</td><td>53 / 76 pass</td><td>76 / 76 pass</td><td>None.</td></tr>
+<tr><td>WebKit</td><td>46 / 76 pass</td><td>76 / 76 pass</td><td><b>Login through the OTP form failed</b> (AUTH-01/02/07/10, E2E-01/14, SES-09): the production server always marked the session cookie <code>Secure</code>, and WebKit (Safari) does not store Secure cookies received over plain <code>http://</code>, while Chromium and Firefox make an exception for localhost. Fixed in BUG-11.</td></tr>
+</tbody></table>
+
+<h2 class="page">7. Test cases</h2>
+<p>Every test case, with its result on the original and on the fixed code. Pass/Fail per browser (Chr = Chromium, Ffx = Firefox,
+WK = WebKit). The last column lists the defects a failing test revealed. A test that fails on the original code and passes on the
+fixed code is the regression test for that defect.</p>
+<h3>API tests (no browser) <span class="count">(54)</span></h3>
+<p class="technique">HTTP-level functional and negative tests; results verified in PostgreSQL</p>
+<table class="tc api"><thead><tr><th>ID</th><th>Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th>Bugs</th></tr></thead><tbody><tr><td class="id">API-01</td><td>sign-up creates an unverified student with a 6-digit OTP</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-02</td><td>the same email cannot sign up twice (409)</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-03</td><td>sign-up is refused for a college that is not approved</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-04</td><td>sign-up requires a valid college email address</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-17</td></tr>
+<tr><td class="id">API-05</td><td>sign-up with missing required fields is rejected (400)</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-06</td><td>correct OTP logs in and sets an HttpOnly session cookie; wrong OTP is refused</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-07</td><td>an expired OTP is refused</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-08</td><td>an OTP can only be used once</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-09</td><td>OTP guessing is limited: after 3 wrong codes even the right code is refused</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-04</td></tr>
+<tr><td class="id">API-10</td><td>a college admin awaiting approval cannot log in through the student OTP route</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-02</td></tr>
+<tr><td class="id">API-11</td><td>a suspended college admin cannot log in or re-activate the account (student or admin OTP route)</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-02, BUG-05</td></tr>
+<tr><td class="id">API-12</td><td>the phone.email callback only fetches from the phone.email provider</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-01</td></tr>
+<tr><td class="id">API-13</td><td>student send-otp: unknown email 404, admin email 403</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-14</td><td>super admin login: wrong password 401, correct password returns a session</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-15</td><td>logout deletes the session on the server</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-16</td><td>/auth/me rejects missing, forged and expired session tokens</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-17</td><td>sign-up creates a pending admin; the account cannot log in before approval</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-18</td><td>only one admin per college, even if the name is typed in a different case</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-16</td></tr>
+<tr><td class="id">API-19</td><td>someone else cannot overwrite a pending application by signing up with the same email</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-15</td></tr>
+<tr><td class="id">API-20</td><td>event list shows only events of active colleges and supports filters</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-21</td><td>event detail: unknown id 404, non-numeric id 400, sub-events included</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-22</td><td>malformed JSON in a request body returns 400, not a server error</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-33</td></tr>
+<tr><td class="id">API-23</td><td>unknown API routes return a JSON 404</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-33</td></tr>
+<tr><td class="id">API-24</td><td>creating an event needs a login (401) and an active college admin (403)</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-25</td><td>an admin creates an event; it is stored for the admin's own college</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-26</td><td>the registration deadline cannot be after the event date</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-18</td></tr>
+<tr><td class="id">API-27</td><td>an event cannot be created with a date in the past</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-18</td></tr>
+<tr><td class="id">API-28</td><td>invalid field values are rejected with 400 (not stored, no server error)</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-18</td></tr>
+<tr><td class="id">API-29</td><td>an admin cannot edit or delete another college's event</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-30</td><td>deleting an event also removes its registrations, reviews and bookmarks</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-20</td></tr>
+<tr><td class="id">API-31</td><td>an admin uploads photos to a completed event; they are stored and served</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-32</td><td>non-image files are rejected by the photo upload</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-07</td></tr>
+<tr><td class="id">API-33</td><td>an admin cannot delete another college's photos</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-06</td></tr>
+<tr><td class="id">API-34</td><td>at most 15 photos per event</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-35</td><td>a student registers (pending); registering again is refused</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-36</td><td>registration is refused after the deadline and when the event is full</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-37</td><td>race: 10 students register at once for 3 seats – exactly 3 succeed</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-08</td></tr>
+<tr><td class="id">API-38</td><td>a double-click (two simultaneous requests) creates one registration and no server error</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-30</td></tr>
+<tr><td class="id">API-39</td><td>college admins and the super admin cannot register as participants</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-40</td><td>only the hosting college's admin can approve, and only to approved/rejected</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-41</td><td>a suspended admin's existing session can no longer manage registrations or export data</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-05</td></tr>
+<tr><td class="id">API-42</td><td>CSV export escapes quotes and neutralises spreadsheet formulas</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-21</td></tr>
+<tr><td class="id">API-43</td><td>reviews: only approved attendees, only after the event, only once, rating 1–5</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-44</td><td>a non-integer or non-numeric rating is rejected with 400</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-31</td></tr>
+<tr><td class="id">API-45</td><td>bookmarks: add twice is harmless, remove works, unknown event gives 404</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-32</td></tr>
+<tr><td class="id">API-46</td><td>super admin endpoints are closed to students and college admins</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-47</td><td>approving an admin creates the college and lets the admin log in</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-48</td><td>a rejected admin cannot log in</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-49</td><td>approve / reject / suspend only apply to college admin accounts</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-14</td></tr>
+<tr><td class="id">API-50</td><td>platform statistics match the database</td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref"></td></tr>
+<tr><td class="id">API-51</td><td>a pending admin cannot activate the account with the bare-code verify-email link</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-03</td></tr>
+<tr><td class="id">API-52</td><td>a rejected registration frees its seat</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-19</td></tr>
+<tr><td class="id">API-53</td><td>college detail matches the API contract (upcomingEvents / pastEvents)</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-09</td></tr>
+<tr><td class="id">API-54</td><td>invalid list filters return 400, and % in a search is a literal character</td><td class="fail">Fail</td><td class="na"></td><td class="na"></td><td class="pass">Pass</td><td class="na"></td><td class="na"></td><td class="bugref">BUG-33</td></tr></tbody></table>
+<h3>Registration and authentication <span class="count">(11)</span></h3>
+<p class="technique">End-to-end functional testing through the UI, OTP read from the database</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">AUTH-01</td><td>a student signs up, verifies the emailed OTP and lands on the dashboard</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr>
+<tr><td class="id">AUTH-02</td><td>a registered student logs in with an OTP</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr>
+<tr><td class="id">AUTH-03</td><td>a wrong OTP shows an error and keeps the student on the OTP step</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">AUTH-04</td><td>an email with no account gets a clear message</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">AUTH-05</td><td>a college admin applies, verifies the email and waits for approval</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">AUTH-06</td><td>an admin awaiting approval cannot open the dashboard</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">AUTH-07</td><td>an approved admin logs in and sees the college dashboard</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr>
+<tr><td class="id">AUTH-08</td><td>super admin: wrong password is denied, correct password opens the console</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">AUTH-09</td><td>logout ends the session in the browser and on the server</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">AUTH-10</td><td>the session survives a page reload and a new tab</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr>
+<tr><td class="id">AUTH-11</td><td>'Resend OTP' issues a new code and the old code stops working</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr></tbody></table>
+<h3>Critical workflows <span class="count">(19)</span></h3>
+<p class="technique">Multi-role end-to-end scenarios; every add/edit verified in the database</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">E2E-01</td><td>onboarding: admin applies → super admin approves → admin creates an event → students see it</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Timeout</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr>
+<tr><td class="id">E2E-02</td><td>a student registers, the admin approves, the student sees 'approved'</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-03</td><td>the attendance count on the event page updates right after registering</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-24</td></tr>
+<tr><td class="id">E2E-04</td><td>approving a registration updates its status on screen without reloading</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-24</td></tr>
+<tr><td class="id">E2E-05</td><td>opening 'Edit' and saving without changes keeps the event date and time</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-10</td></tr>
+<tr><td class="id">E2E-06</td><td>an admin edits an event; the database and the public page show the change</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-07</td><td>an admin deletes an event after confirming; it disappears everywhere</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-08</td><td>cancelling the delete confirmation keeps the event</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-09</td><td>a student bookmarks an event and finds it under 'Saved Events'</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-10</td><td>a student who attended reviews the event and the review appears immediately</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-24</td></tr>
+<tr><td class="id">E2E-11</td><td>search and the upcoming/completed filter narrow the event list</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-12</td><td>the category filter starts at 'All Categories' and filters correctly</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-34</td></tr>
+<tr><td class="id">E2E-13</td><td>an admin downloads the registrations of an event as CSV</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-14</td><td>the super admin rejects an application and the applicant cannot log in</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Timeout</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr>
+<tr><td class="id">E2E-15</td><td>the super admin can suspend an active college admin from the console</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-16</td><td>'Exit Platform &amp; Erase Data' removes the college's data</td><td class="fail">Timeout</td><td class="fail">Timeout</td><td class="fail">Timeout</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-22, BUG-23</td></tr>
+<tr><td class="id">E2E-17</td><td>a college page lists its upcoming and past events</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-09</td></tr>
+<tr><td class="id">E2E-18</td><td>an admin uploads gallery photos for a finished event and they appear on the event page</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">E2E-19</td><td>searching for a college name lists that college's events</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-35</td></tr></tbody></table>
+<h3>Form validation <span class="count">(12)</span></h3>
+<p class="technique">Equivalence partitioning and boundary value analysis</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">VAL-01</td><td>submitting an empty form shows an error for every required field and sends nothing</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-02</td><td>contact number boundary: 9 characters rejected, 10 accepted</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-03</td><td>a contact number must contain digits only</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-27</td></tr>
+<tr><td class="id">VAL-04</td><td>the student must choose a college; none is pre-selected</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-27</td></tr>
+<tr><td class="id">VAL-05</td><td>malformed email and short name are rejected</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-06</td><td>the OTP must be exactly 6 digits</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-07</td><td>title boundary: 2 characters rejected, 3 accepted</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-08</td><td>description boundary: 9 characters rejected, 10 accepted</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-09</td><td>the form refuses a registration deadline after the event date</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-36</td></tr>
+<tr><td class="id">VAL-10</td><td>required event fields show messages when left empty</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-11</td><td>admin application and super admin login validate their inputs</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">VAL-12</td><td>every form field has a label that is linked to it (accessible name)</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-39</td></tr></tbody></table>
+<h3>Bypass testing <span class="count">(11)</span></h3>
+<p class="technique">Client-side checks bypassed (request tampering, DOM edits, direct API calls)</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">BYP-01</td><td>an invalid email injected after client validation is rejected by the server</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-17</td></tr>
+<tr><td class="id">BYP-02</td><td>extra fields (role, status, emailVerified) injected into sign-up are ignored</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-03</td><td>a college id swapped to a suspended college is rejected</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-04</td><td>a pending admin cannot reach the dashboard by redirecting the OTP check to the student route</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-02</td></tr>
+<tr><td class="id">BYP-05</td><td>a deadline after the event date, injected into the create request, is rejected</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-18</td></tr>
+<tr><td class="id">BYP-06</td><td>a college id injected into the create request does not move the event to another college</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-07</td><td>bypassing the disabled 'Registration Closed' button: the server still refuses</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-08</td><td>bypassing the disabled 'Event Full' button: the server still refuses</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-09</td><td>a student who did not attend cannot post a review by calling the API from the page</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-10</td><td>a rating changed to 9 in the review request is rejected</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">BYP-11</td><td>a student calling admin and super admin endpoints from the browser is refused</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr></tbody></table>
+<h3>Session-data testing <span class="count">(9)</span></h3>
+<p class="technique">Forged, expired, revoked and swapped session data</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">SES-01</td><td>a forged session cookie is treated as logged out</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-02</td><td>the session cookie is HttpOnly: page scripts cannot read it</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-03</td><td>an expired session is rejected</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-04</td><td>a session revoked on the server logs the user out on the next page load</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-05</td><td>logging out in one tab logs the other tab out on its next request</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-06</td><td>a student's valid session cannot open the admin or super admin dashboards</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-07</td><td>a faked /auth/me response claiming super admin shows no platform data</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">SES-08</td><td>a college admin suspended while logged in loses access to the dashboard</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-05</td></tr>
+<tr><td class="id">SES-09</td><td>after an OTP login the browser keeps the session cookie (plain-HTTP deployment)</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-11</td></tr></tbody></table>
+<h3>Unauthorized access <span class="count">(6)</span></h3>
+<p class="technique">Role-based access control</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">ACC-01</td><td>a visitor who is not logged in cannot open any dashboard</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">ACC-02</td><td>a college admin cannot open the super admin console</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">ACC-03</td><td>a visitor can read an event but must log in to register</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">ACC-04</td><td>an admin's dashboard lists only their own college's events</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">ACC-05</td><td>the admin dashboard does not flash 'Unauthorized access' while the session is being checked</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-38</td></tr>
+<tr><td class="id">ACC-06</td><td>the navigation bar matches the user's role</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr></tbody></table>
+<h3>Network failures <span class="count">(8)</span></h3>
+<p class="technique">Fault injection with page.route() and offline mode</p>
+<table class="tc "><thead><tr><th rowspan="2">ID</th><th rowspan="2">Test case</th><th colspan="3">Original code</th><th colspan="3">Fixed code</th><th rowspan="2">Bugs</th></tr>
+       <tr class="sub"><th>Chr</th><th>Ffx</th><th>WK</th><th>Chr</th><th>Ffx</th><th>WK</th></tr></thead><tbody><tr><td class="id">NET-01</td><td>if the event list cannot be loaded the dashboard says so (not 'no events found')</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-25</td></tr>
+<tr><td class="id">NET-02</td><td>a server error on the event page shows an error instead of an endless spinner</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-25</td></tr>
+<tr><td class="id">NET-03</td><td>a link to an event that does not exist shows 'not found'</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-25</td></tr>
+<tr><td class="id">NET-04</td><td>sending the OTP while offline shows a network error and keeps the form</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">NET-05</td><td>a gateway error page (502 HTML) is reported as a server problem, not a network problem</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-37</td></tr>
+<tr><td class="id">NET-06</td><td>registering while offline fails visibly and saves nothing</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="fail">Fail</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref">BUG-26</td></tr>
+<tr><td class="id">NET-07</td><td>a slow API shows loading placeholders, then the events</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr>
+<tr><td class="id">NET-08</td><td>the login page still works when the third-party phone.email script cannot load</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="pass">Pass</td><td class="bugref"></td></tr></tbody></table>
+<h3>Unit tests <span class="count">(61)</span></h3>
+<p class="technique">Vitest, <code>tests/unit/validation.test.ts</code>: boundary values and equivalence classes for the server-side validation rules
+(sign-up fields, contact numbers, event dates and seats, ratings, OTP format, CSV escaping, trusted URLs, upload types).
+Result on the fixed code: <b>61 / 61 passed</b>.</p>
+
+<h2 class="page">8. Bug reports</h2>
+<div class="two">
+<table><thead><tr><th>Severity</th><th>Defects</th></tr></thead><tbody>
+<tr><td><span class="sev critical">Critical</span></td><td class="num">3</td></tr><tr><td><span class="sev high">High</span></td><td class="num">10</td></tr><tr><td><span class="sev medium">Medium</span></td><td class="num">16</td></tr><tr><td><span class="sev low">Low</span></td><td class="num">12</td></tr>
+</tbody></table>
+<table><thead><tr><th>Found by</th><th>Defects</th></tr></thead><tbody>
+<tr><td>API test</td><td class="num">16</td></tr><tr><td>API + E2E test</td><td class="num">3</td></tr><tr><td>E2E test</td><td class="num">10</td></tr><tr><td>E2E test (WebKit only)</td><td class="num">1</td></tr><tr><td>Build / setup</td><td class="num">2</td></tr><tr><td>Code review</td><td class="num">3</td></tr><tr><td>API + E2E test (bypass)</td><td class="num">2</td></tr><tr><td>E2E test (fault injection)</td><td class="num">3</td></tr><tr><td>Static analysis (tsc)</td><td class="num">1</td></tr>
+</tbody></table>
+</div>
+<table><thead><tr><th>ID</th><th>Defect</th><th>Severity</th><th>Area</th><th>Found by</th><th>Status</th></tr></thead><tbody><tr><td class="id">BUG-01</td><td>Anyone can log in as any user through the phone.email callback</td><td class="sev critical">Critical</td><td>Authentication</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-02</td><td>A college admin awaiting approval (or suspended) gets a session through the student OTP route</td><td class="sev critical">Critical</td><td>Authentication</td><td>API + E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-03</td><td>The bare-code verify-email link activates a pending admin</td><td class="sev critical">Critical</td><td>Authentication</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-04</td><td>One-time codes can be guessed without limit</td><td class="sev high">High</td><td>Authentication</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-05</td><td>A suspended college admin keeps full access</td><td class="sev high">High</td><td>Authorisation</td><td>API + E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-06</td><td>Any college admin can delete any other college's event photos</td><td class="sev high">High</td><td>Authorisation</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-07</td><td>Photo upload stores any file type and serves it from the site</td><td class="sev high">High</td><td>File upload</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-08</td><td>Concurrent registrations overbook an event</td><td class="sev high">High</td><td>Registrations</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-09</td><td>College page crashes to a blank screen</td><td class="sev high">High</td><td>Colleges</td><td>API + E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-10</td><td>Editing an event moves it 5½ hours earlier</td><td class="sev high">High</td><td>Events</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-11</td><td>Login does not work in Safari (WebKit) when the site is served over HTTP</td><td class="sev high">High</td><td>Cross-browser</td><td>E2E test (WebKit only)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-12</td><td>The frontend does not build: imports of files that do not exist</td><td class="sev high">High</td><td>Build</td><td>Build / setup</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-13</td><td>Email and database credentials committed to the public repository</td><td class="sev high">High</td><td>Security</td><td>Code review</td><td class="flaky">Reported</td></tr><tr><td class="id">BUG-14</td><td>Super admin reject/suspend actions work on any account, including students and the super admin</td><td class="sev medium">Medium</td><td>Authorisation</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-15</td><td>Someone else can overwrite a pending admin application</td><td class="sev medium">Medium</td><td>Registration</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-16</td><td>'Only one admin per college' is bypassed by changing case or spaces</td><td class="sev medium">Medium</td><td>Registration</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-17</td><td>Sign-up data is not validated on the server (invalid email accepted)</td><td class="sev medium">Medium</td><td>Validation</td><td>API + E2E test (bypass)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-18</td><td>Event rules are not enforced on the server; bad values cause 500 errors</td><td class="sev medium">Medium</td><td>Validation</td><td>API + E2E test (bypass)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-19</td><td>Rejected registrations still take up seats</td><td class="sev medium">Medium</td><td>Registrations</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-20</td><td>An event that someone bookmarked cannot be deleted</td><td class="sev medium">Medium</td><td>Events</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-21</td><td>CSV export allows spreadsheet formula injection</td><td class="sev medium">Medium</td><td>Export</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-22</td><td>'Exit Platform &amp; Erase Data' always fails</td><td class="sev medium">Medium</td><td>College admin</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-23</td><td>Confirmation dialogs are clipped inside their card</td><td class="sev medium">Medium</td><td>UI</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-24</td><td>Screen not updated after registering, approving or reviewing</td><td class="sev medium">Medium</td><td>UI</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-25</td><td>Errors show an endless spinner or 'No events found'</td><td class="sev medium">Medium</td><td>Error handling</td><td>E2E test (fault injection)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-26</td><td>Registering while offline silently does nothing</td><td class="sev medium">Medium</td><td>Error handling</td><td>E2E test (fault injection)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-27</td><td>Sign-up form pre-selects a college and accepts letters as a phone number</td><td class="sev medium">Medium</td><td>Validation</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-28</td><td>Database password written to the server log</td><td class="sev medium">Medium</td><td>Security</td><td>Code review</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-29</td><td>The project cannot be installed on Windows</td><td class="sev medium">Medium</td><td>Build</td><td>Build / setup</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-30</td><td>Double-clicking 'Register' causes a server error</td><td class="sev low">Low</td><td>Registrations</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-31</td><td>A non-integer rating causes a server error</td><td class="sev low">Low</td><td>Reviews</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-32</td><td>Bookmarking an event that does not exist causes a server error</td><td class="sev low">Low</td><td>Bookmarks</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-33</td><td>Malformed requests get 500 errors or HTML pages from the API</td><td class="sev low">Low</td><td>API</td><td>API test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-34</td><td>Category filter shows 'Cultural' but lists every category, and has no 'All Categories' option</td><td class="sev low">Low</td><td>UI</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-35</td><td>'Search events or colleges' ignores college names</td><td class="sev low">Low</td><td>Search</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-36</td><td>The event form allows a registration deadline after the event</td><td class="sev low">Low</td><td>Validation</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-37</td><td>A server error page (502) is reported as 'Network error'</td><td class="sev low">Low</td><td>Error handling</td><td>E2E test (fault injection)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-38</td><td>Admin dashboard flashes 'Unauthorized access' while loading</td><td class="sev low">Low</td><td>UI</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-39</td><td>Form labels are not linked to their fields</td><td class="sev low">Low</td><td>Accessibility</td><td>E2E test</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-40</td><td>The project does not pass its own type check</td><td class="sev low">Low</td><td>Build</td><td>Static analysis (tsc)</td><td class="pass">Fixed</td></tr><tr><td class="id">BUG-41</td><td>Built-in default super admin password</td><td class="sev low">Low</td><td>Security</td><td>Code review</td><td class="flaky">Reported</td></tr></tbody></table>
+<section class="bug">
+  <h3><span class="id">BUG-01</span> Anyone can log in as any user through the phone.email callback</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev critical">Critical</span></td>
+    <td><b>Area</b> Authentication</td>
+    <td><b>Found by</b> API test – API-12</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>POST /api/auth/phone-email/verify with { "user_json_url": "https://attacker.invalid/user.json" }</li><li>Observe that the server tries to download that URL (500 ENOTFOUND in the test)</li></ol></dd>
+    <dt>Expected</dt><dd>Only URLs of the phone.email provider are fetched; any other URL is rejected with 400.</dd>
+    <dt>Actual</dt><dd>The server downloads any URL it is given and logs in the email address found in the JSON. An attacker who hosts {"user_email_id": "&lt;victim&gt;"} gets a session as that user, including admins (also a server-side request forgery).</dd>
+    <dt>Cause</dt><dd>user_json_url from the request body is passed straight to https.get().</dd>
+    <dt>Fix</dt><dd>Only https://user.phone.email/… is accepted (isTrustedPhoneEmailUrl); this sign-in is limited to active student accounts.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-12 received 500 (fetch attempted), expected 400.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-02</span> A college admin awaiting approval (or suspended) gets a session through the student OTP route</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev critical">Critical</span></td>
+    <td><b>Area</b> Authentication</td>
+    <td><b>Found by</b> API + E2E test – API-10, API-11, BYP-04</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Apply as a college admin (status pending_approval)</li><li>POST /api/auth/admin/send-otp with that email – an OTP is issued</li><li>POST /api/auth/student/verify-otp with the same email and OTP</li></ol></dd>
+    <dt>Expected</dt><dd>Refused: the account is not a student and is not approved.</dd>
+    <dt>Actual</dt><dd>200 with a session cookie, and the account status is changed to active – the super admin approval step is skipped. A suspended admin re-activates the same way. BYP-04 does it from the browser by redirecting the admin login request.</dd>
+    <dt>Cause</dt><dd>student/verify-otp does not check the role and sets status = 'active' for whoever presents a valid OTP.</dd>
+    <dt>Fix</dt><dd>The route accepts students only, requires an active account and no longer changes the status.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-10/API-11 returned 200; BYP-04 reached the Admin Dashboard in all three browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-03</span> The bare-code verify-email link activates a pending admin</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev critical">Critical</span></td>
+    <td><b>Area</b> Authentication</td>
+    <td><b>Found by</b> API test – API-51</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>As a pending admin, request an OTP (admin/send-otp)</li><li>GET /api/auth/verify-email?token=&lt;the OTP&gt;</li></ol></dd>
+    <dt>Expected</dt><dd>The admin stays pending until the super admin approves.</dd>
+    <dt>Actual</dt><dd>status becomes 'active'. The route also takes only the 6-digit code (no email, no attempt limit), so any pending account's code can be guessed.</dd>
+    <dt>Cause</dt><dd>Unused legacy route that looks users up by token alone and sets status = 'active'.</dd>
+    <dt>Fix</dt><dd>Route removed (the app verifies emails through the verify-otp routes).</dd>
+    <dt>Evidence</dt><dd>Baseline: API-51 failed – status was 'active'.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-04</span> One-time codes can be guessed without limit</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Authentication</td>
+    <td><b>Found by</b> API test – API-09</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Request an OTP for a student</li><li>Send three wrong codes to /api/auth/student/verify-otp</li><li>Send the correct code</li></ol></dd>
+    <dt>Expected</dt><dd>After 3 wrong codes further attempts are refused (429).</dd>
+    <dt>Actual</dt><dd>Login succeeds (200). Wrong attempts are counted but never checked by verify-otp, so all 900 000 codes can be tried.</dd>
+    <dt>Cause</dt><dd>checkLoginAttempts() was only called by send-otp and the password routes.</dd>
+    <dt>Fix</dt><dd>Both verify-otp routes check the counter first; when the limit is reached the stored code is also invalidated.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-09 received 200, expected 429.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-05</span> A suspended college admin keeps full access</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Authorisation</td>
+    <td><b>Found by</b> API + E2E test – API-11, API-41, SES-08</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Log in as a college admin</li><li>Super admin suspends the admin</li><li>With the same session, approve a registration and export the registrations CSV; or log in again via admin OTP</li></ol></dd>
+    <dt>Expected</dt><dd>All admin actions are refused after the suspension.</dd>
+    <dt>Actual</dt><dd>Approving, exporting student data (names, emails, ID numbers) and viewing the dashboard still work; the admin OTP login also still issues a new session.</dd>
+    <dt>Cause</dt><dd>Registration, export and dashboard routes only check role = college_admin, not status; admin/verify-otp does not reject 'suspended'.</dd>
+    <dt>Fix</dt><dd>requireActiveAdmin() on every admin route; suspended accounts cannot log in; suspending or rejecting deletes the admin's sessions; the dashboard shows a 'suspended' message.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-41 approve returned 200; SES-08 still showed the Admin Dashboard in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-06</span> Any college admin can delete any other college's event photos</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Authorisation</td>
+    <td><b>Found by</b> API test – API-33</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Log in as admin of college A</li><li>DELETE /api/events/&lt;B's event&gt;/photos/&lt;photo id&gt;</li></ol></dd>
+    <dt>Expected</dt><dd>403 Not your event.</dd>
+    <dt>Actual</dt><dd>200 and the photo is deleted (insecure direct object reference).</dd>
+    <dt>Cause</dt><dd>The handler ignores the event id and never checks which college owns the photo.</dd>
+    <dt>Fix</dt><dd>The photo must belong to the event in the URL and the event to the admin's college.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-33 received 200.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-07</span> Photo upload stores any file type and serves it from the site</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> File upload</td>
+    <td><b>Found by</b> API test – API-32</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>As an admin, upload an HTML file containing a script as an event photo</li></ol></dd>
+    <dt>Expected</dt><dd>400 – only images are accepted.</dd>
+    <dt>Actual</dt><dd>201; the file is stored and served under /api/uploads.</dd>
+    <dt>Cause</dt><dd>multer has a size limit but no file filter; accept="image/*" exists only in the browser.</dd>
+    <dt>Fix</dt><dd>Server-side filter for JPG/PNG/WEBP/GIF (type and extension); rejected uploads are deleted.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-32 received 201.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-08</span> Concurrent registrations overbook an event</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Registrations</td>
+    <td><b>Found by</b> API test – API-37</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Create an event with 3 seats</li><li>10 students register at the same moment</li></ol></dd>
+    <dt>Expected</dt><dd>Exactly 3 registrations accepted and stored.</dd>
+    <dt>Actual</dt><dd>More than 3 accepted: the capacity check and the insert are separate queries, so simultaneous requests all see free seats.</dd>
+    <dt>Cause</dt><dd>Check-then-insert without a lock or transaction.</dd>
+    <dt>Fix</dt><dd>Registration runs in a transaction that locks the event row (SELECT … FOR UPDATE).</dd>
+    <dt>Evidence</dt><dd>Baseline: API-37 – accepted and stored counts were above 3.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-09</span> College page crashes to a blank screen</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Colleges</td>
+    <td><b>Found by</b> API + E2E test – API-53, E2E-17</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Open /colleges/&lt;id&gt; (link under an event's title)</li></ol></dd>
+    <dt>Expected</dt><dd>College name with 'Upcoming' and 'Past' event tabs.</dd>
+    <dt>Actual</dt><dd>Blank page (React crashes: college.upcomingEvents is undefined).</dd>
+    <dt>Cause</dt><dd>The API returns { events } but the OpenAPI contract and the page use upcomingEvents / pastEvents.</dd>
+    <dt>Fix</dt><dd>API returns the documented upcomingEvents / pastEvents; the page also handles missing lists and errors.</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-17 page snapshot empty in all browsers; API-53 contract check failed.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-10</span> Editing an event moves it 5½ hours earlier</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Events</td>
+    <td><b>Found by</b> E2E test – E2E-05</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>In India (UTC+5:30) open Edit on an event at 6:00 pm</li><li>Click 'Save Changes' without changing anything</li></ol></dd>
+    <dt>Expected</dt><dd>Date and time unchanged.</dd>
+    <dt>Actual</dt><dd>The event is saved at 12:30 pm (database: 07:00 UTC instead of 12:30 UTC); every save shifts it again.</dd>
+    <dt>Cause</dt><dd>The form fills datetime-local inputs with toISOString().slice(0,16), which is UTC, and the server reads the plain value in its own time zone.</dd>
+    <dt>Fix</dt><dd>Inputs use local time (date-fns format) and the form sends exact ISO instants.</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-05 expected 2026-12-14T12:30:00.000Z, received 2026-12-14T07:00:00.000Z.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-11</span> Login does not work in Safari (WebKit) when the site is served over HTTP</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Cross-browser</td>
+    <td><b>Found by</b> E2E test (WebKit only) – SES-09, AUTH-01, AUTH-02, AUTH-07, AUTH-10, E2E-01, E2E-14</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Serve the production build on http://localhost (or a LAN address)</li><li>In WebKit, log in with a correct OTP</li></ol></dd>
+    <dt>Expected</dt><dd>Logged in, dashboard shown (as in Chromium and Firefox).</dd>
+    <dt>Actual</dt><dd>The OTP is accepted (200) but the dashboard says 'Unauthorized access'; no session cookie is stored.</dd>
+    <dt>Cause</dt><dd>The production bundle always sets the cookie with Secure; WebKit rejects Secure cookies received over plain HTTP, Chromium and Firefox make an exception for localhost.</dd>
+    <dt>Fix</dt><dd>Secure is set when the request actually arrived over HTTPS (req.secure; TRUST_PROXY behind a proxy).</dd>
+    <dt>Evidence</dt><dd>Baseline: these tests failed only in the webkit project; SES-09 shows no 'session' cookie after a 200 response.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-12</span> The frontend does not build: imports of files that do not exist</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Build</td>
+    <td><b>Found by</b> Build / setup</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>pnpm install</li><li>pnpm --filter ./frontend run build</li></ol></dd>
+    <dt>Expected</dt><dd>Build succeeds.</dd>
+    <dt>Actual</dt><dd>Build fails: student/login.tsx imports '@/lib/api-client-wrapper' and phone-email-button.tsx imports '@/lib/api-client'; neither file exists.</dd>
+    <dt>Cause</dt><dd>Leftover imports of helpers that were never created (both were unused).</dd>
+    <dt>Fix</dt><dd>Removed the two imports.</dd>
+    <dt>Evidence</dt><dd>Found while setting up the project (commit 609dffe).</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-13</span> Email and database credentials committed to the public repository</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev high">High</span></td>
+    <td><b>Area</b> Security</td>
+    <td><b>Found by</b> Code review</td>
+    <td><b>Status</b> Reported</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>git show origin/main:artifacts/api-server/.env (branch main of the original repository)</li></ol></dd>
+    <dt>Expected</dt><dd>No secrets in version control.</dd>
+    <dt>Actual</dt><dd>.env files with DATABASE_URL and SMTP_USER / SMTP_PASS are committed on branch main and remain in the history.</dd>
+    <dt>Cause</dt><dd>.env was committed before it was added to .gitignore.</dd>
+    <dt>Fix</dt><dd>Not fixable in code: the owners must change the passwords. The new layout ignores .env and ships .env.example.</dd>
+    <dt>Evidence</dt><dd>Values not reproduced in this report.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-14</span> Super admin reject/suspend actions work on any account, including students and the super admin</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Authorisation</td>
+    <td><b>Found by</b> API test – API-49</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>As super admin, PUT /api/superadmin/admins/&lt;student id&gt;/suspend (or the super admin's own id)</li></ol></dd>
+    <dt>Expected</dt><dd>404 – only college admin accounts can be suspended or rejected.</dd>
+    <dt>Actual</dt><dd>200; the student (or the super admin) is suspended.</dd>
+    <dt>Cause</dt><dd>The handlers update any user id without checking the role.</dd>
+    <dt>Fix</dt><dd>Approve/reject/suspend first look up a college_admin with that id.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-49 received 200.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-15</span> Someone else can overwrite a pending admin application</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Registration</td>
+    <td><b>Found by</b> API test – API-19</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Apply as admin with email X</li><li>Apply again with email X, another name, phone and college</li></ol></dd>
+    <dt>Expected</dt><dd>409 – the email already has an application.</dd>
+    <dt>Actual</dt><dd>201 and the stored name, phone and college are replaced.</dd>
+    <dt>Cause</dt><dd>Unverified applications are deliberately updated in place.</dd>
+    <dt>Fix</dt><dd>An existing account is never overwritten; the owner continues by logging in (a new OTP is sent).</dd>
+    <dt>Evidence</dt><dd>Baseline: API-19 received 201.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-16</span> 'Only one admin per college' is bypassed by changing case or spaces</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Registration</td>
+    <td><b>Found by</b> API test – API-18</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Apply for 'Unique Institute'</li><li>Apply for 'unique institute' or '  Unique Institute  ' with another email</li></ol></dd>
+    <dt>Expected</dt><dd>409 (requirement: one admin per college).</dd>
+    <dt>Actual</dt><dd>201 – a second admin for the same college.</dd>
+    <dt>Cause</dt><dd>Exact string comparison of college names.</dd>
+    <dt>Fix</dt><dd>Names are normalised and compared ignoring case and repeated spaces; rejected applications do not block a college.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-18 received 201.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-17</span> Sign-up data is not validated on the server (invalid email accepted)</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Validation</td>
+    <td><b>Found by</b> API + E2E test (bypass) – API-04, BYP-01</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>POST /api/auth/student/signup with collegeEmail 'not-an-email' (or change the request in the browser)</li></ol></dd>
+    <dt>Expected</dt><dd>400 (requirement: valid college email).</dd>
+    <dt>Actual</dt><dd>201 – the account is created with an invalid email.</dd>
+    <dt>Cause</dt><dd>The server only checks that fields are present; all rules live in the browser form.</dd>
+    <dt>Fix</dt><dd>zod schemas on the server for student and admin sign-up (email, name, contact number, college id).</dd>
+    <dt>Evidence</dt><dd>Baseline: API-04 received 201; BYP-01 showed 'OTP Sent' in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-18</span> Event rules are not enforced on the server; bad values cause 500 errors</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Validation</td>
+    <td><b>Found by</b> API + E2E test (bypass) – API-26, API-27, API-28, BYP-05</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Create an event whose registration deadline is after the event date, or whose date is in the past</li><li>Create an event with maxParticipants 'abc', category 'Gaming' or a 300-character title</li></ol></dd>
+    <dt>Expected</dt><dd>400 with a message; nothing stored.</dd>
+    <dt>Actual</dt><dd>Invalid events are stored (201); non-numeric seats and over-long titles crash the query (500).</dd>
+    <dt>Cause</dt><dd>No validation besides 'field present'; values go straight into the database.</dd>
+    <dt>Fix</dt><dd>Server-side event schema: categories, lengths, positive whole seat numbers, deadline ≤ event date, future date for new events, linked events from the same college, seats not below existing registrations.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-26/27 received 201, API-28 500.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-19</span> Rejected registrations still take up seats</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Registrations</td>
+    <td><b>Found by</b> API test – API-52</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Event with 1 seat; one registration is rejected</li><li>Another student registers</li></ol></dd>
+    <dt>Expected</dt><dd>Accepted – the seat is free.</dd>
+    <dt>Actual</dt><dd>'Event is at full capacity'.</dd>
+    <dt>Cause</dt><dd>Capacity and 'registered' counts include rejected registrations.</dd>
+    <dt>Fix</dt><dd>Seat counts exclude rejected registrations everywhere.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-52 received 400.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-20</span> An event that someone bookmarked cannot be deleted</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Events</td>
+    <td><b>Found by</b> API test – API-30</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>A student bookmarks an event</li><li>The admin deletes the event</li></ol></dd>
+    <dt>Expected</dt><dd>Event and all related rows deleted.</dd>
+    <dt>Actual</dt><dd>500 – foreign-key violation from bookmarks.</dd>
+    <dt>Cause</dt><dd>Delete removes reviews, photos and registrations but not bookmarks, and not in one transaction.</dd>
+    <dt>Fix</dt><dd>Shared deleteEvents() removes all related rows (including bookmarks) in one transaction.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-30 failed when a bookmark existed.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-21</span> CSV export allows spreadsheet formula injection</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Export</td>
+    <td><b>Found by</b> API test – API-42</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>A student signs up with the name =HYPERLINK("http://evil.test","Click")</li><li>The admin exports registrations and opens the file in Excel</li></ol></dd>
+    <dt>Expected</dt><dd>The name is shown as text.</dd>
+    <dt>Actual</dt><dd>The cell is a live formula.</dd>
+    <dt>Cause</dt><dd>Cells are quoted but values starting with = + - @ are not neutralised.</dd>
+    <dt>Fix</dt><dd>csvCell() prefixes such values with an apostrophe.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-42 found "=HYPERLINK in the CSV.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-22</span> 'Exit Platform &amp; Erase Data' always fails</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> College admin</td>
+    <td><b>Found by</b> E2E test – E2E-16</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Admin dashboard → Exit Platform &amp; Erase Data → Confirm and Delete Forever</li></ol></dd>
+    <dt>Expected</dt><dd>College data erased, admin logged out.</dd>
+    <dt>Actual</dt><dd>'Failed to delete data' – the page calls DELETE /api/colleges/me, which does not exist (404).</dd>
+    <dt>Cause</dt><dd>The backend route was never implemented.</dd>
+    <dt>Fix</dt><dd>Implemented DELETE /api/colleges/me (transactional delete of the college's events and related data and the admin account).</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-16 failed (see also BUG-23).</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-23</span> Confirmation dialogs are clipped inside their card</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> UI</td>
+    <td><b>Found by</b> E2E test – E2E-16</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Admin dashboard → Exit Platform &amp; Erase Data (or Export Registrations)</li></ol></dd>
+    <dt>Expected</dt><dd>A full-screen dialog.</dd>
+    <dt>Actual</dt><dd>The dialog opens inside the small sidebar card; the 'Confirm' button is cut off and cannot be clicked.</dd>
+    <dt>Cause</dt><dd>position: fixed inside an element with backdrop-filter is positioned relative to that element.</dd>
+    <dt>Fix</dt><dd>Dialogs are rendered into &lt;body&gt; with a React portal (and have role="dialog").</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-16 screenshot (test-failed-1.png) shows the clipped dialog; click timed out.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-24</span> Screen not updated after registering, approving or reviewing</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> UI</td>
+    <td><b>Found by</b> E2E test – E2E-03, E2E-04, E2E-10</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Student registers on an event page: '0 / 10 Attending' stays 0</li><li>Admin approves a registration: the row stays 'pending'</li><li>Student submits a review: it does not appear</li></ol></dd>
+    <dt>Expected</dt><dd>Each change is shown immediately.</dd>
+    <dt>Actual</dt><dd>Changes appear only after a page reload.</dd>
+    <dt>Cause</dt><dd>Code invalidates cache keys like ['/api/events', 12] but the generated hooks use ['/api/events/12'].</dd>
+    <dt>Fix</dt><dd>All invalidations use the generated key functions (getGetEventQueryKey, …).</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-03/04/10 failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-25</span> Errors show an endless spinner or 'No events found'</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Error handling</td>
+    <td><b>Found by</b> E2E test (fault injection) – NET-01, NET-02, NET-03</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Open an event page while the API returns 500, or a link to a deleted event</li><li>Open the student dashboard while the events request fails</li></ol></dd>
+    <dt>Expected</dt><dd>An error / 'not found' message with a way to retry.</dd>
+    <dt>Actual</dt><dd>The event page spins forever; the dashboard says 'No events found matching your criteria.'</dd>
+    <dt>Cause</dt><dd>Pages only handle loading and success; error states were never rendered.</dd>
+    <dt>Fix</dt><dd>Error and not-found states on event, college and dashboard pages.</dd>
+    <dt>Evidence</dt><dd>Baseline: NET-01/02/03 failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-26</span> Registering while offline silently does nothing</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Error handling</td>
+    <td><b>Found by</b> E2E test (fault injection) – NET-06</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Open an event page</li><li>Go offline</li><li>Click Register Now</li></ol></dd>
+    <dt>Expected</dt><dd>'Registration Failed' message; button usable again.</dd>
+    <dt>Actual</dt><dd>No request, no message; the button keeps spinning.</dd>
+    <dt>Cause</dt><dd>TanStack Query's default networkMode 'online' pauses mutations while the browser reports offline.</dd>
+    <dt>Fix</dt><dd>networkMode 'always' for queries and mutations, so failures are reported.</dd>
+    <dt>Evidence</dt><dd>Baseline: NET-06 failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-27</span> Sign-up form pre-selects a college and accepts letters as a phone number</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Validation</td>
+    <td><b>Found by</b> E2E test – VAL-03, VAL-04</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Open /student/signup</li><li>Leave the college field as it is; type 'abcdefghij' as contact number; submit</li></ol></dd>
+    <dt>Expected</dt><dd>'Please select a college' and 'Valid contact number required'.</dd>
+    <dt>Actual</dt><dd>The first college in the list is silently chosen; letters are accepted (only length ≥ 10 was checked).</dd>
+    <dt>Cause</dt><dd>The select has no empty option; the contact rule is min(10) characters.</dd>
+    <dt>Fix</dt><dd>'Select your college' placeholder; contact must be 10–15 digits (client and server).</dd>
+    <dt>Evidence</dt><dd>Baseline: VAL-03/VAL-04 failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-28</span> Database password written to the server log</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Security</td>
+    <td><b>Found by</b> Code review</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Start the backend and read its output</li></ol></dd>
+    <dt>Expected</dt><dd>No credentials in logs.</dd>
+    <dt>Actual</dt><dd>'DATABASE_URL: postgresql://user:password@host/db' is printed at start-up.</dd>
+    <dt>Cause</dt><dd>Debug console.log left in src/index.ts.</dd>
+    <dt>Fix</dt><dd>Removed.</dd>
+    <dt>Evidence</dt><dd>Seen in the first local start (backend log).</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-29</span> The project cannot be installed on Windows</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev medium">Medium</span></td>
+    <td><b>Area</b> Build</td>
+    <td><b>Found by</b> Build / setup</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>pnpm install on Windows</li></ol></dd>
+    <dt>Expected</dt><dd>Dependencies install; vite and esbuild run.</dd>
+    <dt>Actual</dt><dd>The pre-install hook needs sh; pnpm overrides remove the Windows binaries of esbuild, Rollup, lightningcss and Tailwind, so builds fail; better-sqlite3 (unused) needs a C++ compiler.</dd>
+    <dt>Cause</dt><dd>Workspace configured only for Replit (Linux).</dd>
+    <dt>Fix</dt><dd>Removed the Linux-only overrides and hook, unused native packages and Replit plugins.</dd>
+    <dt>Evidence</dt><dd>Found while setting up the project (commit 609dffe).</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-30</span> Double-clicking 'Register' causes a server error</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Registrations</td>
+    <td><b>Found by</b> API test – API-38</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Send two registration requests for the same student and event at the same time</li></ol></dd>
+    <dt>Expected</dt><dd>One 201 and one 400 'already registered'.</dd>
+    <dt>Actual</dt><dd>One 201 and one 500 (unique-constraint violation).</dd>
+    <dt>Cause</dt><dd>Same check-then-insert race as BUG-08.</dd>
+    <dt>Fix</dt><dd>Row lock (BUG-08); unique violations are also mapped to 409 by the error handler.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-38 statuses [201, 500].</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-31</span> A non-integer rating causes a server error</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Reviews</td>
+    <td><b>Found by</b> API test – API-44</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Post a review with rating 3.5 or 'abc'</li></ol></dd>
+    <dt>Expected</dt><dd>400.</dd>
+    <dt>Actual</dt><dd>500 (integer column).</dd>
+    <dt>Cause</dt><dd>Only the range 1–5 was checked.</dd>
+    <dt>Fix</dt><dd>reviewSchema: whole number 1–5.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-44 received 500.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-32</span> Bookmarking an event that does not exist causes a server error</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Bookmarks</td>
+    <td><b>Found by</b> API test – API-45</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>POST /api/bookmarks/99999999</li></ol></dd>
+    <dt>Expected</dt><dd>404.</dd>
+    <dt>Actual</dt><dd>500 (foreign-key violation).</dd>
+    <dt>Cause</dt><dd>No existence check.</dd>
+    <dt>Fix</dt><dd>404 when the event does not exist.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-45 received 500.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-33</span> Malformed requests get 500 errors or HTML pages from the API</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> API</td>
+    <td><b>Found by</b> API test – API-22, API-23, API-54</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Send broken JSON</li><li>GET /api/does-not-exist</li><li>GET /api/events?college_id=abc</li></ol></dd>
+    <dt>Expected</dt><dd>400 / JSON 404 / 400.</dd>
+    <dt>Actual</dt><dd>500 / HTML 404 page / 500; '%' in a search matched everything.</dd>
+    <dt>Cause</dt><dd>The global error handler turns every error into 500; no JSON 404 handler; filters not validated; LIKE wildcards not escaped.</dd>
+    <dt>Fix</dt><dd>Error handler maps parse/size/upload/unique errors to 4xx; JSON 404 for /api; filters validated; wildcards escaped.</dd>
+    <dt>Evidence</dt><dd>Baseline: API-22 500, API-23 text/html, API-54 500.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-34</span> Category filter shows 'Cultural' but lists every category, and has no 'All Categories' option</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> UI</td>
+    <td><b>Found by</b> E2E test – E2E-12</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Student dashboard → look at the category filter</li></ol></dd>
+    <dt>Expected</dt><dd>'All Categories' selected; choosing it again resets the filter.</dd>
+    <dt>Actual</dt><dd>'Cultural' is displayed while all events are listed; there is no way back to 'all'.</dd>
+    <dt>Cause</dt><dd>The Select component ignored its children, so the '&lt;option&gt;All Categories&lt;/option&gt;' passed to it was dropped.</dd>
+    <dt>Fix</dt><dd>Select supports a placeholder option.</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-12 expected 'All Categories', received 'Cultural'.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-35</span> 'Search events or colleges' ignores college names</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Search</td>
+    <td><b>Found by</b> E2E test – E2E-19</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Type 'NIT Karnataka' in the search box</li></ol></dd>
+    <dt>Expected</dt><dd>Events of NIT Karnataka.</dd>
+    <dt>Actual</dt><dd>No events found.</dd>
+    <dt>Cause</dt><dd>The server searches event titles only.</dd>
+    <dt>Fix</dt><dd>Search matches title or college name.</dd>
+    <dt>Evidence</dt><dd>Baseline: E2E-19 failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-36</span> The event form allows a registration deadline after the event</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Validation</td>
+    <td><b>Found by</b> E2E test – VAL-09</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Create an event on day 5 with deadline day 8</li></ol></dd>
+    <dt>Expected</dt><dd>A message next to the deadline field.</dd>
+    <dt>Actual</dt><dd>No message; the event is created (see BUG-18 for the server side).</dd>
+    <dt>Cause</dt><dd>No cross-field check in the form schema.</dd>
+    <dt>Fix</dt><dd>Form schema refine(): deadline ≤ event date.</dd>
+    <dt>Evidence</dt><dd>Baseline: VAL-09 failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-37</span> A server error page (502) is reported as 'Network error'</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Error handling</td>
+    <td><b>Found by</b> E2E test (fault injection) – NET-05</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>A proxy answers the OTP request with an HTML 502 page</li></ol></dd>
+    <dt>Expected</dt><dd>'Server error (502)…'.</dd>
+    <dt>Actual</dt><dd>'Network error', which sends the user to check a working connection.</dd>
+    <dt>Cause</dt><dd>response.json() throws on HTML and the catch block assumes a network problem.</dd>
+    <dt>Fix</dt><dd>postJson() helper separates network failures from non-JSON error replies.</dd>
+    <dt>Evidence</dt><dd>Baseline: NET-05 toast contained 'Network error'.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-38</span> Admin dashboard flashes 'Unauthorized access' while loading</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> UI</td>
+    <td><b>Found by</b> E2E test – ACC-05</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>As a logged-in admin, open /admin/dashboard on a slow connection</li></ol></dd>
+    <dt>Expected</dt><dd>A loading message, then the dashboard.</dd>
+    <dt>Actual</dt><dd>'Unauthorized access' until the session check returns.</dd>
+    <dt>Cause</dt><dd>The page treats 'not loaded yet' as 'not logged in'.</dd>
+    <dt>Fix</dt><dd>Loading state while the session is checked.</dd>
+    <dt>Evidence</dt><dd>Baseline (rewritten ACC-05): failed in all browsers.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-39</span> Form labels are not linked to their fields</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Accessibility</td>
+    <td><b>Found by</b> E2E test – VAL-12</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Open /student/signup with a screen reader, or click a label</li></ol></dd>
+    <dt>Expected</dt><dd>Each field has an accessible name from its label (WCAG 1.3.1 / 4.1.2).</dd>
+    <dt>Actual</dt><dd>Fields have no accessible name; clicking a label does nothing. Icon-only buttons also had no names.</dd>
+    <dt>Cause</dt><dd>&lt;label&gt; without htmlFor and inputs without id.</dd>
+    <dt>Fix</dt><dd>Input, Textarea and Select link label and field with useId(); errors via aria-describedby; names for icon buttons.</dd>
+    <dt>Evidence</dt><dd>Baseline: VAL-12 – getByLabel('Full Name') found nothing.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-40</span> The project does not pass its own type check</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Build</td>
+    <td><b>Found by</b> Static analysis (tsc)</td>
+    <td><b>Status</b> Fixed</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>pnpm typecheck</li></ol></dd>
+    <dt>Expected</dt><dd>No errors (the build script runs it first).</dd>
+    <dt>Actual</dt><dd>Errors in packages/api-zod (File/Blob), the backend and 16 in the frontend (wrong import paths, missing query keys, unknown 'icon' prop).</dd>
+    <dt>Cause</dt><dd>The code was never type-checked.</dd>
+    <dt>Fix</dt><dd>Configuration and code fixed; frontend and backend type-check cleanly.</dd>
+    <dt>Evidence</dt><dd>tsc output during setup.</dd>
+  </dl>
+</section>
+<section class="bug">
+  <h3><span class="id">BUG-41</span> Built-in default super admin password</h3>
+  <table class="meta"><tr>
+    <td><b>Severity</b> <span class="sev low">Low</span></td>
+    <td><b>Area</b> Security</td>
+    <td><b>Found by</b> Code review</td>
+    <td><b>Status</b> Reported</td>
+  </tr></table>
+  <dl>
+    <dt>Steps to reproduce</dt><dd><ol><li>Start the server without SUPER_ADMIN_PASSWORD</li><li>Log in as superadmin@festportal.com / superadmin123</li></ol></dd>
+    <dt>Expected</dt><dd>No usable default credentials in production.</dd>
+    <dt>Actual</dt><dd>The documented default password works.</dd>
+    <dt>Cause</dt><dd>Hard-coded fallback in auth.ts.</dd>
+    <dt>Fix</dt><dd>Documented: SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD must be set in production (.env.example).</dd>
+    <dt>Evidence</dt><dd>backend/src/routes/auth.ts</dd>
+  </dl>
+</section>
+
+<h2 class="page">9. Pass/fail summary and run history</h2>
+<p>Full runs: <b>original code</b> 180 passed / 102 failed; <b>fixed code</b>
+282 passed / 0 failed (0 flaky). Unit tests on the fixed code: 61/61.</p>
+<table><thead><tr><th>Run</th><th>Code</th><th>Scope</th><th>Total</th><th>Pass</th><th>Fail</th><th>Notes</th></tr></thead><tbody><tr><td>Run 1</td><td>original</td><td>auth.api.spec.ts (API)</td><td class="num">19</td><td class="num">12</td><td class="num failn">7</td><td>First API run: 7 failures, all application defects (BUG-02, 04, 15, 16, 17, BUG-01).</td></tr><tr><td>Run 2</td><td>original</td><td>All E2E specs, Chromium</td><td class="num">74</td><td class="num">46</td><td class="num failn">28</td><td>28 failures; 7 were test-script mistakes (placeholder matched two fields, cookie scoped to a page path, no category chosen, React ignores clicks on disabled buttons, browser email check) and were corrected.</td></tr><tr><td>Run 3</td><td>original</td><td>All E2E specs, Chromium</td><td class="num">74</td><td class="num">53</td><td class="num failn">21</td><td>21 failures, each one an application defect.</td></tr><tr><td>Run 4 (baseline)</td><td>original</td><td>Full suite: API + Chromium + Firefox + WebKit</td><td class="num">272</td><td class="num">183</td><td class="num failn">89</td><td>89 failures. WebKit-only failures of every OTP login led to BUG-11. docs/evidence/baseline/results.json</td></tr><tr><td>Run 5 (baseline, added tests)</td><td>original</td><td>Tests added or rewritten later (API-11, 30, 51–54, SES-08, SES-09, E2E-15, E2E-19, ACC-05)</td><td class="num">21</td><td class="num">2</td><td class="num failn">19</td><td>Run with the fixes stashed. SES-09 passes in Chromium and Firefox and fails only in WebKit. docs/evidence/baseline/extra-run.json</td></tr><tr><td>Run 6</td><td>fixed</td><td>Full suite</td><td class="num">282</td><td class="num">277</td><td class="num failn">5</td><td>5 failures caused by the tests: API-41 now gets 401 (sessions are deleted on suspension), two selectors matched new accessible names. Tests adjusted.</td></tr><tr><td>Run 7 (final)</td><td>fixed</td><td>Full suite + unit tests</td><td class="num">282</td><td class="num">282</td><td class="num ">0</td><td>All Playwright tests pass in all projects; Vitest 61/61. docs/evidence/final/results.json</td></tr></tbody></table>
+
+<h2>10. Repository and how to run</h2>
+<p>Repository: <b>https://github.com/phantomxd960/Software_Testing_Final_Project</b>. Git history: <code>original</code> tag = code as received; then the restructuring commit, the test-suite
+commit (with the baseline evidence), the fix commits, and the final run.</p>
+<table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>npm run start</code></td><td>Creates <code>.env</code>, installs dependencies, starts PostgreSQL in Docker, creates tables, loads demo data, builds and serves the app on http://localhost:5000.</td></tr>
+<tr><td><code>pnpm test:unit</code></td><td>Unit tests (Vitest).</td></tr>
+<tr><td><code>pnpm test:e2e</code></td><td>All Playwright tests: API + Chromium + Firefox + WebKit (builds and starts its own server on port 5181).</td></tr>
+<tr><td><code>pnpm test:report</code></td><td>Opens the HTML report with traces and screenshots of failures.</td></tr>
+<tr><td><code>pnpm report</code></td><td>Rebuilds this report from the JSON results.</td></tr>
+</tbody></table>
+<table><thead><tr><th>Folder</th><th>Contents</th></tr></thead><tbody>
+<tr><td><code>tests/api</code>, <code>tests/e2e</code>, <code>tests/unit</code></td><td>Test specifications</td></tr>
+<tr><td><code>tests/support</code></td><td>Fixtures (database, factory, login) and page objects</td></tr>
+<tr><td><code>docs/evidence/baseline</code>, <code>docs/evidence/final</code></td><td>JSON and JUnit results of the runs used in this report</td></tr>
+<tr><td><code>docs/requirements.md</code></td><td>Original requirements of the application (used as the test oracle)</td></tr>
+</tbody></table>
+</body></html>

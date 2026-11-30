@@ -1,5 +1,5 @@
 {
-  "note": "Tests added or rewritten after the main baseline run, executed against the original application code (tests from commit 98059a7 and later). ACC-05 was rewritten because the first version passed by checking the page before the session check had finished.",
+  "note": "Tests added or rewritten after the main baseline run, executed against the original application code (test commit 926ffa8 and later). ACC-05 was rewritten because the first version passed by checking the page before the session check had finished.",
   "results": {
     "API-54": {
       "api": "failed"

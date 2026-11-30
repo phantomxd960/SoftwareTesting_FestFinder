@@ -1,0 +1,60 @@
+{
+  "runs": [
+    {
+      "when": "Run 1",
+      "code": "original",
+      "scope": "auth.api.spec.ts (API)",
+      "total": 19,
+      "passed": 12,
+      "notes": "First API run: 7 failures, all application defects (BUG-02, 04, 15, 16, 17, BUG-01)."
+    },
+    {
+      "when": "Run 2",
+      "code": "original",
+      "scope": "All E2E specs, Chromium",
+      "total": 74,
+      "passed": 46,
+      "notes": "28 failures; 7 were test-script mistakes (placeholder matched two fields, cookie scoped to a page path, no category chosen, React ignores clicks on disabled buttons, browser email check) and were corrected."
+    },
+    {
+      "when": "Run 3",
+      "code": "original",
+      "scope": "All E2E specs, Chromium",
+      "total": 74,
+      "passed": 53,
+      "notes": "21 failures, each one an application defect."
+    },
+    {
+      "when": "Run 4 (baseline)",
+      "code": "original",
+      "scope": "Full suite: API + Chromium + Firefox + WebKit",
+      "total": 272,
+      "passed": 183,
+      "notes": "89 failures. WebKit-only failures of every OTP login led to BUG-11. docs/evidence/baseline/results.json"
+    },
+    {
+      "when": "Run 5 (baseline, added tests)",
+      "code": "original",
+      "scope": "Tests added or rewritten later (API-11, 30, 51–54, SES-08, SES-09, E2E-15, E2E-19, ACC-05)",
+      "total": 21,
+      "passed": 2,
+      "notes": "Run with the fixes stashed. SES-09 passes in Chromium and Firefox and fails only in WebKit. docs/evidence/baseline/extra-run.json"
+    },
+    {
+      "when": "Run 6",
+      "code": "fixed",
+      "scope": "Full suite",
+      "total": 282,
+      "passed": 277,
+      "notes": "5 failures caused by the tests: API-41 now gets 401 (sessions are deleted on suspension), two selectors matched new accessible names. Tests adjusted."
+    },
+    {
+      "when": "Run 7 (final)",
+      "code": "fixed",
+      "scope": "Full suite + unit tests",
+      "total": 282,
+      "passed": 282,
+      "notes": "All Playwright tests pass in all projects; Vitest 61/61. docs/evidence/final/results.json"
+    }
+  ]
+}

@@ -13,10 +13,12 @@
     "db:seed": "pnpm --filter @workspace/db run seed",
     "db:reset": "pnpm run db:push && pnpm run db:seed",
     "typecheck": "tsc --build && pnpm -r --filter ./frontend --filter ./backend run typecheck",
-    "test": "vitest run",
+    "test": "vitest run && playwright test",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=api --project=chromium",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "test:unit": "vitest run",
+    "report": "node scripts/build-report.mjs"
   },
   "private": true,
   "devDependencies": {

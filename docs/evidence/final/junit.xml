@@ -1,0 +1,650 @@
+<testsuites id="" name="" tests="282" failures="0" skipped="0" errors="0" time="146.761949">
+<testsuite name="api\auth.api.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="api" tests="20" failures="0" skipped="0" time="2.354" errors="0">
+<testcase name="Student sign-up › API-01 sign-up creates an unverified student with a 6-digit OTP" classname="api\auth.api.spec.ts" time="0.26">
+</testcase>
+<testcase name="Student sign-up › API-02 the same email cannot sign up twice (409)" classname="api\auth.api.spec.ts" time="0.231">
+</testcase>
+<testcase name="Student sign-up › API-03 sign-up is refused for a college that is not approved" classname="api\auth.api.spec.ts" time="0.215">
+</testcase>
+<testcase name="Student sign-up › API-04 sign-up requires a valid college email address" classname="api\auth.api.spec.ts" time="0.11">
+</testcase>
+<testcase name="Student sign-up › API-05 sign-up with missing required fields is rejected (400)" classname="api\auth.api.spec.ts" time="0.086">
+</testcase>
+<testcase name="OTP verification › API-06 correct OTP logs in and sets an HttpOnly session cookie; wrong OTP is refused" classname="api\auth.api.spec.ts" time="0.118">
+</testcase>
+<testcase name="OTP verification › API-07 an expired OTP is refused" classname="api\auth.api.spec.ts" time="0.083">
+</testcase>
+<testcase name="OTP verification › API-08 an OTP can only be used once" classname="api\auth.api.spec.ts" time="0.11">
+</testcase>
+<testcase name="OTP verification › API-09 OTP guessing is limited: after 3 wrong codes even the right code is refused" classname="api\auth.api.spec.ts" time="0.127">
+</testcase>
+<testcase name="OTP verification › API-10 a college admin awaiting approval cannot log in through the student OTP route" classname="api\auth.api.spec.ts" time="0.091">
+</testcase>
+<testcase name="OTP verification › API-11 a suspended college admin cannot log in or re-activate the account (student or admin OTP route)" classname="api\auth.api.spec.ts" time="0.117">
+</testcase>
+<testcase name="OTP verification › API-51 a pending admin cannot activate the account with the bare-code verify-email link" classname="api\auth.api.spec.ts" time="0.084">
+</testcase>
+<testcase name="OTP verification › API-12 the phone.email callback only fetches from the phone.email provider" classname="api\auth.api.spec.ts" time="0.015">
+</testcase>
+<testcase name="Login and sessions › API-13 student send-otp: unknown email 404, admin email 403" classname="api\auth.api.spec.ts" time="0.077">
+</testcase>
+<testcase name="Login and sessions › API-14 super admin login: wrong password 401, correct password returns a session" classname="api\auth.api.spec.ts" time="0.024">
+</testcase>
+<testcase name="Login and sessions › API-15 logout deletes the session on the server" classname="api\auth.api.spec.ts" time="0.142">
+</testcase>
+<testcase name="Login and sessions › API-16 /auth/me rejects missing, forged and expired session tokens" classname="api\auth.api.spec.ts" time="0.12">
+</testcase>
+<testcase name="College admin sign-up › API-17 sign-up creates a pending admin; the account cannot log in before approval" classname="api\auth.api.spec.ts" time="0.116">
+</testcase>
+<testcase name="College admin sign-up › API-18 only one admin per college, even if the name is typed in a different case" classname="api\auth.api.spec.ts" time="0.153">
+</testcase>
+<testcase name="College admin sign-up › API-19 someone else cannot overwrite a pending application by signing up with the same email" classname="api\auth.api.spec.ts" time="0.075">
+</testcase>
+</testsuite>
+<testsuite name="api\events.api.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="api" tests="17" failures="0" skipped="0" time="1.446" errors="0">
+<testcase name="Listing and reading events › API-20 event list shows only events of active colleges and supports filters" classname="api\events.api.spec.ts" time="0.12">
+</testcase>
+<testcase name="Listing and reading events › API-21 event detail: unknown id 404, non-numeric id 400, sub-events included" classname="api\events.api.spec.ts" time="0.085">
+</testcase>
+<testcase name="Listing and reading events › API-54 invalid list filters return 400, and % in a search is a literal character" classname="api\events.api.spec.ts" time="0.039">
+</testcase>
+<testcase name="Listing and reading events › API-53 college detail matches the API contract (upcomingEvents / pastEvents)" classname="api\events.api.spec.ts" time="0.04">
+</testcase>
+<testcase name="Listing and reading events › API-22 malformed JSON in a request body returns 400, not a server error" classname="api\events.api.spec.ts" time="0.015">
+</testcase>
+<testcase name="Listing and reading events › API-23 unknown API routes return a JSON 404" classname="api\events.api.spec.ts" time="0.013">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-24 creating an event needs a login (401) and an active college admin (403)" classname="api\events.api.spec.ts" time="0.139">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-25 an admin creates an event; it is stored for the admin&apos;s own college" classname="api\events.api.spec.ts" time="0.084">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-26 the registration deadline cannot be after the event date" classname="api\events.api.spec.ts" time="0.073">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-27 an event cannot be created with a date in the past" classname="api\events.api.spec.ts" time="0.074">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-28 invalid field values are rejected with 400 (not stored, no server error)" classname="api\events.api.spec.ts" time="0.098">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-29 an admin cannot edit or delete another college&apos;s event" classname="api\events.api.spec.ts" time="0.133">
+</testcase>
+<testcase name="Creating, editing and deleting events › API-30 deleting an event also removes its registrations, reviews and bookmarks" classname="api\events.api.spec.ts" time="0.15">
+</testcase>
+<testcase name="Event photos › API-31 an admin uploads photos to a completed event; they are stored and served" classname="api\events.api.spec.ts" time="0.085">
+</testcase>
+<testcase name="Event photos › API-32 non-image files are rejected by the photo upload" classname="api\events.api.spec.ts" time="0.07">
+</testcase>
+<testcase name="Event photos › API-33 an admin cannot delete another college&apos;s photos" classname="api\events.api.spec.ts" time="0.132">
+</testcase>
+<testcase name="Event photos › API-34 at most 15 photos per event" classname="api\events.api.spec.ts" time="0.096">
+</testcase>
+</testsuite>
+<testsuite name="api\registrations.api.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="api" tests="17" failures="0" skipped="0" time="2.737" errors="0">
+<testcase name="Registrations › API-35 a student registers (pending); registering again is refused" classname="api\registrations.api.spec.ts" time="0.103">
+</testcase>
+<testcase name="Registrations › API-36 registration is refused after the deadline and when the event is full" classname="api\registrations.api.spec.ts" time="0.144">
+</testcase>
+<testcase name="Registrations › API-37 race: 10 students register at once for 3 seats – exactly 3 succeed" classname="api\registrations.api.spec.ts" time="0.599">
+</testcase>
+<testcase name="Registrations › API-38 a double-click (two simultaneous requests) creates one registration and no server error" classname="api\registrations.api.spec.ts" time="0.09">
+</testcase>
+<testcase name="Registrations › API-52 a rejected registration frees its seat" classname="api\registrations.api.spec.ts" time="0.142">
+</testcase>
+<testcase name="Registrations › API-39 college admins and the super admin cannot register as participants" classname="api\registrations.api.spec.ts" time="0.079">
+</testcase>
+<testcase name="Registrations › API-40 only the hosting college&apos;s admin can approve, and only to approved/rejected" classname="api\registrations.api.spec.ts" time="0.21">
+</testcase>
+<testcase name="Registrations › API-41 a suspended admin&apos;s existing session can no longer manage registrations or export data" classname="api\registrations.api.spec.ts" time="0.147">
+</testcase>
+<testcase name="Registrations › API-42 CSV export escapes quotes and neutralises spreadsheet formulas" classname="api\registrations.api.spec.ts" time="0.193">
+</testcase>
+<testcase name="Reviews and bookmarks › API-43 reviews: only approved attendees, only after the event, only once, rating 1–5" classname="api\registrations.api.spec.ts" time="0.224">
+</testcase>
+<testcase name="Reviews and bookmarks › API-44 a non-integer or non-numeric rating is rejected with 400" classname="api\registrations.api.spec.ts" time="0.208">
+</testcase>
+<testcase name="Reviews and bookmarks › API-45 bookmarks: add twice is harmless, remove works, unknown event gives 404" classname="api\registrations.api.spec.ts" time="0.112">
+</testcase>
+<testcase name="Super admin › API-46 super admin endpoints are closed to students and college admins" classname="api\registrations.api.spec.ts" time="0.16">
+</testcase>
+<testcase name="Super admin › API-47 approving an admin creates the college and lets the admin log in" classname="api\registrations.api.spec.ts" time="0.11">
+</testcase>
+<testcase name="Super admin › API-48 a rejected admin cannot log in" classname="api\registrations.api.spec.ts" time="0.097">
+</testcase>
+<testcase name="Super admin › API-49 approve / reject / suspend only apply to college admin accounts" classname="api\registrations.api.spec.ts" time="0.091">
+</testcase>
+<testcase name="Super admin › API-50 platform statistics match the database" classname="api\registrations.api.spec.ts" time="0.028">
+</testcase>
+</testsuite>
+<testsuite name="e2e\access.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="6" failures="0" skipped="0" time="10.658" errors="0">
+<testcase name="ACC-01 a visitor who is not logged in cannot open any dashboard" classname="e2e\access.spec.ts" time="2.161">
+</testcase>
+<testcase name="ACC-02 a college admin cannot open the super admin console" classname="e2e\access.spec.ts" time="2.04">
+</testcase>
+<testcase name="ACC-03 a visitor can read an event but must log in to register" classname="e2e\access.spec.ts" time="2.049">
+</testcase>
+<testcase name="ACC-04 an admin&apos;s dashboard lists only their own college&apos;s events" classname="e2e\access.spec.ts" time="2.013">
+</testcase>
+<testcase name="ACC-05 the admin dashboard does not flash &apos;Unauthorized access&apos; while the session is being checked" classname="e2e\access.spec.ts" time="0.824">
+</testcase>
+<testcase name="ACC-06 the navigation bar matches the user&apos;s role" classname="e2e\access.spec.ts" time="1.571">
+</testcase>
+</testsuite>
+<testsuite name="e2e\auth.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="11" failures="0" skipped="0" time="14.25" errors="0">
+<testcase name="Student › AUTH-01 a student signs up, verifies the emailed OTP and lands on the dashboard" classname="e2e\auth.spec.ts" time="1.381">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="Student › AUTH-02 a registered student logs in with an OTP" classname="e2e\auth.spec.ts" time="1.23">
+</testcase>
+<testcase name="Student › AUTH-03 a wrong OTP shows an error and keeps the student on the OTP step" classname="e2e\auth.spec.ts" time="0.972">
+</testcase>
+<testcase name="Student › AUTH-04 an email with no account gets a clear message" classname="e2e\auth.spec.ts" time="0.729">
+</testcase>
+<testcase name="Student › AUTH-11 &apos;Resend OTP&apos; issues a new code and the old code stops working" classname="e2e\auth.spec.ts" time="1.402">
+</testcase>
+<testcase name="College admin › AUTH-05 a college admin applies, verifies the email and waits for approval" classname="e2e\auth.spec.ts" time="1.174">
+</testcase>
+<testcase name="College admin › AUTH-06 an admin awaiting approval cannot open the dashboard" classname="e2e\auth.spec.ts" time="1.522">
+</testcase>
+<testcase name="College admin › AUTH-07 an approved admin logs in and sees the college dashboard" classname="e2e\auth.spec.ts" time="1.074">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-08 super admin: wrong password is denied, correct password opens the console" classname="e2e\auth.spec.ts" time="1.674">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-09 logout ends the session in the browser and on the server" classname="e2e\auth.spec.ts" time="1.263">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-10 the session survives a page reload and a new tab" classname="e2e\auth.spec.ts" time="1.829">
+</testcase>
+</testsuite>
+<testsuite name="e2e\bypass.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="11" failures="0" skipped="0" time="12.881" errors="0">
+<testcase name="Sign-up requests › BYP-01 an invalid email injected after client validation is rejected by the server" classname="e2e\bypass.spec.ts" time="0.885">
+</testcase>
+<testcase name="Sign-up requests › BYP-02 extra fields (role, status, emailVerified) injected into sign-up are ignored" classname="e2e\bypass.spec.ts" time="1.356">
+</testcase>
+<testcase name="Sign-up requests › BYP-03 a college id swapped to a suspended college is rejected" classname="e2e\bypass.spec.ts" time="0.854">
+</testcase>
+<testcase name="Sign-up requests › BYP-04 a pending admin cannot reach the dashboard by redirecting the OTP check to the student route" classname="e2e\bypass.spec.ts" time="1.441">
+</testcase>
+<testcase name="Event requests › BYP-05 a deadline after the event date, injected into the create request, is rejected" classname="e2e\bypass.spec.ts" time="1.494">
+</testcase>
+<testcase name="Event requests › BYP-06 a college id injected into the create request does not move the event to another college" classname="e2e\bypass.spec.ts" time="1.399">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-07 bypassing the disabled &apos;Registration Closed&apos; button: the server still refuses" classname="e2e\bypass.spec.ts" time="1.327">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-08 bypassing the disabled &apos;Event Full&apos; button: the server still refuses" classname="e2e\bypass.spec.ts" time="1.506">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-09 a student who did not attend cannot post a review by calling the API from the page" classname="e2e\bypass.spec.ts" time="0.803">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-10 a rating changed to 9 in the review request is rejected" classname="e2e\bypass.spec.ts" time="0.951">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-11 a student calling admin and super admin endpoints from the browser is refused" classname="e2e\bypass.spec.ts" time="0.865">
+</testcase>
+</testsuite>
+<testsuite name="e2e\network.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="8" failures="0" skipped="0" time="10.206" errors="0">
+<testcase name="NET-01 if the event list cannot be loaded the dashboard says so (not &apos;no events found&apos;)" classname="e2e\network.spec.ts" time="2.096">
+</testcase>
+<testcase name="NET-02 a server error on the event page shows an error instead of an endless spinner" classname="e2e\network.spec.ts" time="0.583">
+</testcase>
+<testcase name="NET-03 a link to an event that does not exist shows &apos;not found&apos;" classname="e2e\network.spec.ts" time="0.612">
+</testcase>
+<testcase name="NET-04 sending the OTP while offline shows a network error and keeps the form" classname="e2e\network.spec.ts" time="0.776">
+</testcase>
+<testcase name="NET-05 a gateway error page (502 HTML) is reported as a server problem, not a network problem" classname="e2e\network.spec.ts" time="1.13">
+</testcase>
+<testcase name="NET-06 registering while offline fails visibly and saves nothing" classname="e2e\network.spec.ts" time="0.906">
+</testcase>
+<testcase name="NET-07 a slow API shows loading placeholders, then the events" classname="e2e\network.spec.ts" time="3.141">
+</testcase>
+<testcase name="NET-08 the login page still works when the third-party phone.email script cannot load" classname="e2e\network.spec.ts" time="0.962">
+</testcase>
+</testsuite>
+<testsuite name="e2e\session.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="9" failures="0" skipped="0" time="10.269" errors="0">
+<testcase name="SES-01 a forged session cookie is treated as logged out" classname="e2e\session.spec.ts" time="0.661">
+</testcase>
+<testcase name="SES-02 the session cookie is HttpOnly: page scripts cannot read it" classname="e2e\session.spec.ts" time="1.18">
+</testcase>
+<testcase name="SES-03 an expired session is rejected" classname="e2e\session.spec.ts" time="0.734">
+</testcase>
+<testcase name="SES-04 a session revoked on the server logs the user out on the next page load" classname="e2e\session.spec.ts" time="1.11">
+</testcase>
+<testcase name="SES-05 logging out in one tab logs the other tab out on its next request" classname="e2e\session.spec.ts" time="2.052">
+</testcase>
+<testcase name="SES-06 a student&apos;s valid session cannot open the admin or super admin dashboards" classname="e2e\session.spec.ts" time="0.923">
+</testcase>
+<testcase name="SES-07 a faked /auth/me response claiming super admin shows no platform data" classname="e2e\session.spec.ts" time="0.81">
+</testcase>
+<testcase name="SES-08 a college admin suspended while logged in loses access to the dashboard" classname="e2e\session.spec.ts" time="1.648">
+</testcase>
+<testcase name="SES-09 after an OTP login the browser keeps the session cookie (plain-HTTP deployment)" classname="e2e\session.spec.ts" time="1.151">
+</testcase>
+</testsuite>
+<testsuite name="e2e\validation.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="12" failures="0" skipped="0" time="14.173" errors="0">
+<testcase name="Student sign-up form › VAL-01 submitting an empty form shows an error for every required field and sends nothing" classname="e2e\validation.spec.ts" time="0.802">
+</testcase>
+<testcase name="Student sign-up form › VAL-02 contact number boundary: 9 characters rejected, 10 accepted" classname="e2e\validation.spec.ts" time="0.916">
+</testcase>
+<testcase name="Student sign-up form › VAL-03 a contact number must contain digits only" classname="e2e\validation.spec.ts" time="0.761">
+</testcase>
+<testcase name="Student sign-up form › VAL-04 the student must choose a college; none is pre-selected" classname="e2e\validation.spec.ts" time="0.789">
+</testcase>
+<testcase name="Student sign-up form › VAL-05 malformed email and short name are rejected" classname="e2e\validation.spec.ts" time="1.284">
+</testcase>
+<testcase name="Student sign-up form › VAL-06 the OTP must be exactly 6 digits" classname="e2e\validation.spec.ts" time="1.185">
+</testcase>
+<testcase name="Event form › VAL-07 title boundary: 2 characters rejected, 3 accepted" classname="e2e\validation.spec.ts" time="1.617">
+</testcase>
+<testcase name="Event form › VAL-08 description boundary: 9 characters rejected, 10 accepted" classname="e2e\validation.spec.ts" time="2.096">
+</testcase>
+<testcase name="Event form › VAL-09 the form refuses a registration deadline after the event date" classname="e2e\validation.spec.ts" time="1.457">
+</testcase>
+<testcase name="Event form › VAL-10 required event fields show messages when left empty" classname="e2e\validation.spec.ts" time="1.397">
+</testcase>
+<testcase name="Other forms › VAL-11 admin application and super admin login validate their inputs" classname="e2e\validation.spec.ts" time="1.216">
+</testcase>
+<testcase name="Other forms › VAL-12 every form field has a label that is linked to it (accessible name)" classname="e2e\validation.spec.ts" time="0.653">
+</testcase>
+</testsuite>
+<testsuite name="e2e\workflows.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="chromium" tests="19" failures="0" skipped="0" time="28.63" errors="0">
+<testcase name="E2E-01 onboarding: admin applies → super admin approves → admin creates an event → students see it" classname="e2e\workflows.spec.ts" time="4.251">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="E2E-02 a student registers, the admin approves, the student sees &apos;approved&apos;" classname="e2e\workflows.spec.ts" time="2.969">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="E2E-03 the attendance count on the event page updates right after registering" classname="e2e\workflows.spec.ts" time="0.915">
+</testcase>
+<testcase name="E2E-04 approving a registration updates its status on screen without reloading" classname="e2e\workflows.spec.ts" time="1.255">
+</testcase>
+<testcase name="E2E-05 opening &apos;Edit&apos; and saving without changes keeps the event date and time" classname="e2e\workflows.spec.ts" time="1.659">
+</testcase>
+<testcase name="E2E-06 an admin edits an event; the database and the public page show the change" classname="e2e\workflows.spec.ts" time="1.778">
+</testcase>
+<testcase name="E2E-07 an admin deletes an event after confirming; it disappears everywhere" classname="e2e\workflows.spec.ts" time="1.006">
+</testcase>
+<testcase name="E2E-08 cancelling the delete confirmation keeps the event" classname="e2e\workflows.spec.ts" time="0.861">
+</testcase>
+<testcase name="E2E-09 a student bookmarks an event and finds it under &apos;Saved Events&apos;" classname="e2e\workflows.spec.ts" time="1.8">
+</testcase>
+<testcase name="E2E-10 a student who attended reviews the event and the review appears immediately" classname="e2e\workflows.spec.ts" time="1.171">
+</testcase>
+<testcase name="E2E-11 search and the upcoming/completed filter narrow the event list" classname="e2e\workflows.spec.ts" time="1.206">
+</testcase>
+<testcase name="E2E-19 searching for a college name lists that college&apos;s events" classname="e2e\workflows.spec.ts" time="0.94">
+</testcase>
+<testcase name="E2E-12 the category filter starts at &apos;All Categories&apos; and filters correctly" classname="e2e\workflows.spec.ts" time="0.937">
+</testcase>
+<testcase name="E2E-13 an admin downloads the registrations of an event as CSV" classname="e2e\workflows.spec.ts" time="1.403">
+</testcase>
+<testcase name="E2E-14 the super admin rejects an application and the applicant cannot log in" classname="e2e\workflows.spec.ts" time="1.589">
+</testcase>
+<testcase name="E2E-15 the super admin can suspend an active college admin from the console" classname="e2e\workflows.spec.ts" time="1.302">
+</testcase>
+<testcase name="E2E-16 &apos;Exit Platform &amp; Erase Data&apos; removes the college&apos;s data" classname="e2e\workflows.spec.ts" time="1.398">
+</testcase>
+<testcase name="E2E-17 a college page lists its upcoming and past events" classname="e2e\workflows.spec.ts" time="0.66">
+</testcase>
+<testcase name="E2E-18 an admin uploads gallery photos for a finished event and they appear on the event page" classname="e2e\workflows.spec.ts" time="1.53">
+</testcase>
+</testsuite>
+<testsuite name="e2e\access.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="6" failures="0" skipped="0" time="17.555" errors="0">
+<testcase name="ACC-01 a visitor who is not logged in cannot open any dashboard" classname="e2e\access.spec.ts" time="4.596">
+</testcase>
+<testcase name="ACC-02 a college admin cannot open the super admin console" classname="e2e\access.spec.ts" time="3.54">
+</testcase>
+<testcase name="ACC-03 a visitor can read an event but must log in to register" classname="e2e\access.spec.ts" time="3.147">
+</testcase>
+<testcase name="ACC-04 an admin&apos;s dashboard lists only their own college&apos;s events" classname="e2e\access.spec.ts" time="2.5">
+</testcase>
+<testcase name="ACC-05 the admin dashboard does not flash &apos;Unauthorized access&apos; while the session is being checked" classname="e2e\access.spec.ts" time="1.598">
+</testcase>
+<testcase name="ACC-06 the navigation bar matches the user&apos;s role" classname="e2e\access.spec.ts" time="2.174">
+</testcase>
+</testsuite>
+<testsuite name="e2e\auth.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="11" failures="0" skipped="0" time="23.863" errors="0">
+<testcase name="Student › AUTH-01 a student signs up, verifies the emailed OTP and lands on the dashboard" classname="e2e\auth.spec.ts" time="2.515">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="Student › AUTH-02 a registered student logs in with an OTP" classname="e2e\auth.spec.ts" time="2.239">
+</testcase>
+<testcase name="Student › AUTH-03 a wrong OTP shows an error and keeps the student on the OTP step" classname="e2e\auth.spec.ts" time="1.559">
+</testcase>
+<testcase name="Student › AUTH-04 an email with no account gets a clear message" classname="e2e\auth.spec.ts" time="1.349">
+</testcase>
+<testcase name="Student › AUTH-11 &apos;Resend OTP&apos; issues a new code and the old code stops working" classname="e2e\auth.spec.ts" time="2.201">
+</testcase>
+<testcase name="College admin › AUTH-05 a college admin applies, verifies the email and waits for approval" classname="e2e\auth.spec.ts" time="1.972">
+</testcase>
+<testcase name="College admin › AUTH-06 an admin awaiting approval cannot open the dashboard" classname="e2e\auth.spec.ts" time="1.988">
+</testcase>
+<testcase name="College admin › AUTH-07 an approved admin logs in and sees the college dashboard" classname="e2e\auth.spec.ts" time="1.793">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-08 super admin: wrong password is denied, correct password opens the console" classname="e2e\auth.spec.ts" time="2.109">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-09 logout ends the session in the browser and on the server" classname="e2e\auth.spec.ts" time="2.063">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-10 the session survives a page reload and a new tab" classname="e2e\auth.spec.ts" time="4.075">
+</testcase>
+</testsuite>
+<testsuite name="e2e\bypass.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="11" failures="0" skipped="0" time="19.14" errors="0">
+<testcase name="Sign-up requests › BYP-01 an invalid email injected after client validation is rejected by the server" classname="e2e\bypass.spec.ts" time="1.466">
+</testcase>
+<testcase name="Sign-up requests › BYP-02 extra fields (role, status, emailVerified) injected into sign-up are ignored" classname="e2e\bypass.spec.ts" time="1.749">
+</testcase>
+<testcase name="Sign-up requests › BYP-03 a college id swapped to a suspended college is rejected" classname="e2e\bypass.spec.ts" time="1.596">
+</testcase>
+<testcase name="Sign-up requests › BYP-04 a pending admin cannot reach the dashboard by redirecting the OTP check to the student route" classname="e2e\bypass.spec.ts" time="1.895">
+</testcase>
+<testcase name="Event requests › BYP-05 a deadline after the event date, injected into the create request, is rejected" classname="e2e\bypass.spec.ts" time="2.273">
+</testcase>
+<testcase name="Event requests › BYP-06 a college id injected into the create request does not move the event to another college" classname="e2e\bypass.spec.ts" time="2.124">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-07 bypassing the disabled &apos;Registration Closed&apos; button: the server still refuses" classname="e2e\bypass.spec.ts" time="1.935">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-08 bypassing the disabled &apos;Event Full&apos; button: the server still refuses" classname="e2e\bypass.spec.ts" time="2.029">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-09 a student who did not attend cannot post a review by calling the API from the page" classname="e2e\bypass.spec.ts" time="1.086">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-10 a rating changed to 9 in the review request is rejected" classname="e2e\bypass.spec.ts" time="1.495">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-11 a student calling admin and super admin endpoints from the browser is refused" classname="e2e\bypass.spec.ts" time="1.492">
+</testcase>
+</testsuite>
+<testsuite name="e2e\network.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="8" failures="0" skipped="0" time="13.31" errors="0">
+<testcase name="NET-01 if the event list cannot be loaded the dashboard says so (not &apos;no events found&apos;)" classname="e2e\network.spec.ts" time="2.034">
+</testcase>
+<testcase name="NET-02 a server error on the event page shows an error instead of an endless spinner" classname="e2e\network.spec.ts" time="0.925">
+</testcase>
+<testcase name="NET-03 a link to an event that does not exist shows &apos;not found&apos;" classname="e2e\network.spec.ts" time="0.928">
+</testcase>
+<testcase name="NET-04 sending the OTP while offline shows a network error and keeps the form" classname="e2e\network.spec.ts" time="1.131">
+</testcase>
+<testcase name="NET-05 a gateway error page (502 HTML) is reported as a server problem, not a network problem" classname="e2e\network.spec.ts" time="1.069">
+</testcase>
+<testcase name="NET-06 registering while offline fails visibly and saves nothing" classname="e2e\network.spec.ts" time="1.766">
+</testcase>
+<testcase name="NET-07 a slow API shows loading placeholders, then the events" classname="e2e\network.spec.ts" time="3.862">
+</testcase>
+<testcase name="NET-08 the login page still works when the third-party phone.email script cannot load" classname="e2e\network.spec.ts" time="1.595">
+</testcase>
+</testsuite>
+<testsuite name="e2e\session.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="9" failures="0" skipped="0" time="16.463" errors="0">
+<testcase name="SES-01 a forged session cookie is treated as logged out" classname="e2e\session.spec.ts" time="1.694">
+</testcase>
+<testcase name="SES-02 the session cookie is HttpOnly: page scripts cannot read it" classname="e2e\session.spec.ts" time="1.649">
+</testcase>
+<testcase name="SES-03 an expired session is rejected" classname="e2e\session.spec.ts" time="1.007">
+</testcase>
+<testcase name="SES-04 a session revoked on the server logs the user out on the next page load" classname="e2e\session.spec.ts" time="1.709">
+</testcase>
+<testcase name="SES-05 logging out in one tab logs the other tab out on its next request" classname="e2e\session.spec.ts" time="3.21">
+</testcase>
+<testcase name="SES-06 a student&apos;s valid session cannot open the admin or super admin dashboards" classname="e2e\session.spec.ts" time="1.577">
+</testcase>
+<testcase name="SES-07 a faked /auth/me response claiming super admin shows no platform data" classname="e2e\session.spec.ts" time="1.177">
+</testcase>
+<testcase name="SES-08 a college admin suspended while logged in loses access to the dashboard" classname="e2e\session.spec.ts" time="2.33">
+</testcase>
+<testcase name="SES-09 after an OTP login the browser keeps the session cookie (plain-HTTP deployment)" classname="e2e\session.spec.ts" time="2.11">
+</testcase>
+</testsuite>
+<testsuite name="e2e\validation.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="12" failures="0" skipped="0" time="22.97" errors="0">
+<testcase name="Student sign-up form › VAL-01 submitting an empty form shows an error for every required field and sends nothing" classname="e2e\validation.spec.ts" time="1.322">
+</testcase>
+<testcase name="Student sign-up form › VAL-02 contact number boundary: 9 characters rejected, 10 accepted" classname="e2e\validation.spec.ts" time="2.815">
+</testcase>
+<testcase name="Student sign-up form › VAL-03 a contact number must contain digits only" classname="e2e\validation.spec.ts" time="1.356">
+</testcase>
+<testcase name="Student sign-up form › VAL-04 the student must choose a college; none is pre-selected" classname="e2e\validation.spec.ts" time="1.415">
+</testcase>
+<testcase name="Student sign-up form › VAL-05 malformed email and short name are rejected" classname="e2e\validation.spec.ts" time="1.679">
+</testcase>
+<testcase name="Student sign-up form › VAL-06 the OTP must be exactly 6 digits" classname="e2e\validation.spec.ts" time="2.039">
+</testcase>
+<testcase name="Event form › VAL-07 title boundary: 2 characters rejected, 3 accepted" classname="e2e\validation.spec.ts" time="2.305">
+</testcase>
+<testcase name="Event form › VAL-08 description boundary: 9 characters rejected, 10 accepted" classname="e2e\validation.spec.ts" time="2.42">
+</testcase>
+<testcase name="Event form › VAL-09 the form refuses a registration deadline after the event date" classname="e2e\validation.spec.ts" time="2.104">
+</testcase>
+<testcase name="Event form › VAL-10 required event fields show messages when left empty" classname="e2e\validation.spec.ts" time="2.026">
+</testcase>
+<testcase name="Other forms › VAL-11 admin application and super admin login validate their inputs" classname="e2e\validation.spec.ts" time="2.23">
+</testcase>
+<testcase name="Other forms › VAL-12 every form field has a label that is linked to it (accessible name)" classname="e2e\validation.spec.ts" time="1.259">
+</testcase>
+</testsuite>
+<testsuite name="e2e\workflows.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="firefox" tests="19" failures="0" skipped="0" time="47.338" errors="0">
+<testcase name="E2E-01 onboarding: admin applies → super admin approves → admin creates an event → students see it" classname="e2e\workflows.spec.ts" time="7.603">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="E2E-02 a student registers, the admin approves, the student sees &apos;approved&apos;" classname="e2e\workflows.spec.ts" time="5.725">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="E2E-03 the attendance count on the event page updates right after registering" classname="e2e\workflows.spec.ts" time="1.461">
+</testcase>
+<testcase name="E2E-04 approving a registration updates its status on screen without reloading" classname="e2e\workflows.spec.ts" time="1.577">
+</testcase>
+<testcase name="E2E-05 opening &apos;Edit&apos; and saving without changes keeps the event date and time" classname="e2e\workflows.spec.ts" time="2.139">
+</testcase>
+<testcase name="E2E-06 an admin edits an event; the database and the public page show the change" classname="e2e\workflows.spec.ts" time="2.902">
+</testcase>
+<testcase name="E2E-07 an admin deletes an event after confirming; it disappears everywhere" classname="e2e\workflows.spec.ts" time="1.824">
+</testcase>
+<testcase name="E2E-08 cancelling the delete confirmation keeps the event" classname="e2e\workflows.spec.ts" time="1.241">
+</testcase>
+<testcase name="E2E-09 a student bookmarks an event and finds it under &apos;Saved Events&apos;" classname="e2e\workflows.spec.ts" time="2.807">
+</testcase>
+<testcase name="E2E-10 a student who attended reviews the event and the review appears immediately" classname="e2e\workflows.spec.ts" time="1.596">
+</testcase>
+<testcase name="E2E-11 search and the upcoming/completed filter narrow the event list" classname="e2e\workflows.spec.ts" time="2.772">
+</testcase>
+<testcase name="E2E-19 searching for a college name lists that college&apos;s events" classname="e2e\workflows.spec.ts" time="1.728">
+</testcase>
+<testcase name="E2E-12 the category filter starts at &apos;All Categories&apos; and filters correctly" classname="e2e\workflows.spec.ts" time="1.525">
+</testcase>
+<testcase name="E2E-13 an admin downloads the registrations of an event as CSV" classname="e2e\workflows.spec.ts" time="1.688">
+</testcase>
+<testcase name="E2E-14 the super admin rejects an application and the applicant cannot log in" classname="e2e\workflows.spec.ts" time="3.22">
+</testcase>
+<testcase name="E2E-15 the super admin can suspend an active college admin from the console" classname="e2e\workflows.spec.ts" time="2.207">
+</testcase>
+<testcase name="E2E-16 &apos;Exit Platform &amp; Erase Data&apos; removes the college&apos;s data" classname="e2e\workflows.spec.ts" time="1.837">
+</testcase>
+<testcase name="E2E-17 a college page lists its upcoming and past events" classname="e2e\workflows.spec.ts" time="1.249">
+</testcase>
+<testcase name="E2E-18 an admin uploads gallery photos for a finished event and they appear on the event page" classname="e2e\workflows.spec.ts" time="2.237">
+</testcase>
+</testsuite>
+<testsuite name="e2e\access.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="6" failures="0" skipped="0" time="10.401" errors="0">
+<testcase name="ACC-01 a visitor who is not logged in cannot open any dashboard" classname="e2e\access.spec.ts" time="1.959">
+</testcase>
+<testcase name="ACC-02 a college admin cannot open the super admin console" classname="e2e\access.spec.ts" time="1.443">
+</testcase>
+<testcase name="ACC-03 a visitor can read an event but must log in to register" classname="e2e\access.spec.ts" time="1.701">
+</testcase>
+<testcase name="ACC-04 an admin&apos;s dashboard lists only their own college&apos;s events" classname="e2e\access.spec.ts" time="1.706">
+</testcase>
+<testcase name="ACC-05 the admin dashboard does not flash &apos;Unauthorized access&apos; while the session is being checked" classname="e2e\access.spec.ts" time="1.456">
+</testcase>
+<testcase name="ACC-06 the navigation bar matches the user&apos;s role" classname="e2e\access.spec.ts" time="2.136">
+</testcase>
+</testsuite>
+<testsuite name="e2e\auth.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="11" failures="0" skipped="0" time="28.926" errors="0">
+<testcase name="Student › AUTH-01 a student signs up, verifies the emailed OTP and lands on the dashboard" classname="e2e\auth.spec.ts" time="2.916">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="Student › AUTH-02 a registered student logs in with an OTP" classname="e2e\auth.spec.ts" time="2.496">
+</testcase>
+<testcase name="Student › AUTH-03 a wrong OTP shows an error and keeps the student on the OTP step" classname="e2e\auth.spec.ts" time="2.12">
+</testcase>
+<testcase name="Student › AUTH-04 an email with no account gets a clear message" classname="e2e\auth.spec.ts" time="1.562">
+</testcase>
+<testcase name="Student › AUTH-11 &apos;Resend OTP&apos; issues a new code and the old code stops working" classname="e2e\auth.spec.ts" time="2.778">
+</testcase>
+<testcase name="College admin › AUTH-05 a college admin applies, verifies the email and waits for approval" classname="e2e\auth.spec.ts" time="2.308">
+</testcase>
+<testcase name="College admin › AUTH-06 an admin awaiting approval cannot open the dashboard" classname="e2e\auth.spec.ts" time="2.274">
+</testcase>
+<testcase name="College admin › AUTH-07 an approved admin logs in and sees the college dashboard" classname="e2e\auth.spec.ts" time="1.97">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-08 super admin: wrong password is denied, correct password opens the console" classname="e2e\auth.spec.ts" time="3.433">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-09 logout ends the session in the browser and on the server" classname="e2e\auth.spec.ts" time="2.498">
+</testcase>
+<testcase name="Super admin and sessions › AUTH-10 the session survives a page reload and a new tab" classname="e2e\auth.spec.ts" time="4.571">
+</testcase>
+</testsuite>
+<testsuite name="e2e\bypass.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="11" failures="0" skipped="0" time="24.144" errors="0">
+<testcase name="Sign-up requests › BYP-01 an invalid email injected after client validation is rejected by the server" classname="e2e\bypass.spec.ts" time="2.079">
+</testcase>
+<testcase name="Sign-up requests › BYP-02 extra fields (role, status, emailVerified) injected into sign-up are ignored" classname="e2e\bypass.spec.ts" time="2.177">
+</testcase>
+<testcase name="Sign-up requests › BYP-03 a college id swapped to a suspended college is rejected" classname="e2e\bypass.spec.ts" time="2.1">
+</testcase>
+<testcase name="Sign-up requests › BYP-04 a pending admin cannot reach the dashboard by redirecting the OTP check to the student route" classname="e2e\bypass.spec.ts" time="2.314">
+</testcase>
+<testcase name="Event requests › BYP-05 a deadline after the event date, injected into the create request, is rejected" classname="e2e\bypass.spec.ts" time="2.683">
+</testcase>
+<testcase name="Event requests › BYP-06 a college id injected into the create request does not move the event to another college" classname="e2e\bypass.spec.ts" time="2.653">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-07 bypassing the disabled &apos;Registration Closed&apos; button: the server still refuses" classname="e2e\bypass.spec.ts" time="2.287">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-08 bypassing the disabled &apos;Event Full&apos; button: the server still refuses" classname="e2e\bypass.spec.ts" time="2.3">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-09 a student who did not attend cannot post a review by calling the API from the page" classname="e2e\bypass.spec.ts" time="1.554">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-10 a rating changed to 9 in the review request is rejected" classname="e2e\bypass.spec.ts" time="2.274">
+</testcase>
+<testcase name="Disabled and hidden controls › BYP-11 a student calling admin and super admin endpoints from the browser is refused" classname="e2e\bypass.spec.ts" time="1.723">
+</testcase>
+</testsuite>
+<testsuite name="e2e\network.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="8" failures="0" skipped="0" time="15.762" errors="0">
+<testcase name="NET-01 if the event list cannot be loaded the dashboard says so (not &apos;no events found&apos;)" classname="e2e\network.spec.ts" time="2.251">
+</testcase>
+<testcase name="NET-02 a server error on the event page shows an error instead of an endless spinner" classname="e2e\network.spec.ts" time="1.109">
+</testcase>
+<testcase name="NET-03 a link to an event that does not exist shows &apos;not found&apos;" classname="e2e\network.spec.ts" time="1.068">
+</testcase>
+<testcase name="NET-04 sending the OTP while offline shows a network error and keeps the form" classname="e2e\network.spec.ts" time="1.676">
+</testcase>
+<testcase name="NET-05 a gateway error page (502 HTML) is reported as a server problem, not a network problem" classname="e2e\network.spec.ts" time="1.744">
+</testcase>
+<testcase name="NET-06 registering while offline fails visibly and saves nothing" classname="e2e\network.spec.ts" time="1.874">
+</testcase>
+<testcase name="NET-07 a slow API shows loading placeholders, then the events" classname="e2e\network.spec.ts" time="3.451">
+</testcase>
+<testcase name="NET-08 the login page still works when the third-party phone.email script cannot load" classname="e2e\network.spec.ts" time="2.589">
+</testcase>
+</testsuite>
+<testsuite name="e2e\session.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="9" failures="0" skipped="0" time="18.934" errors="0">
+<testcase name="SES-01 a forged session cookie is treated as logged out" classname="e2e\session.spec.ts" time="1.174">
+</testcase>
+<testcase name="SES-02 the session cookie is HttpOnly: page scripts cannot read it" classname="e2e\session.spec.ts" time="2.364">
+</testcase>
+<testcase name="SES-03 an expired session is rejected" classname="e2e\session.spec.ts" time="1.132">
+</testcase>
+<testcase name="SES-04 a session revoked on the server logs the user out on the next page load" classname="e2e\session.spec.ts" time="1.894">
+</testcase>
+<testcase name="SES-05 logging out in one tab logs the other tab out on its next request" classname="e2e\session.spec.ts" time="5.064">
+</testcase>
+<testcase name="SES-06 a student&apos;s valid session cannot open the admin or super admin dashboards" classname="e2e\session.spec.ts" time="1.769">
+</testcase>
+<testcase name="SES-07 a faked /auth/me response claiming super admin shows no platform data" classname="e2e\session.spec.ts" time="1.398">
+</testcase>
+<testcase name="SES-08 a college admin suspended while logged in loses access to the dashboard" classname="e2e\session.spec.ts" time="2.263">
+</testcase>
+<testcase name="SES-09 after an OTP login the browser keeps the session cookie (plain-HTTP deployment)" classname="e2e\session.spec.ts" time="1.876">
+</testcase>
+</testsuite>
+<testsuite name="e2e\validation.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="12" failures="0" skipped="0" time="28.257" errors="0">
+<testcase name="Student sign-up form › VAL-01 submitting an empty form shows an error for every required field and sends nothing" classname="e2e\validation.spec.ts" time="1.58">
+</testcase>
+<testcase name="Student sign-up form › VAL-02 contact number boundary: 9 characters rejected, 10 accepted" classname="e2e\validation.spec.ts" time="2.029">
+</testcase>
+<testcase name="Student sign-up form › VAL-03 a contact number must contain digits only" classname="e2e\validation.spec.ts" time="1.442">
+</testcase>
+<testcase name="Student sign-up form › VAL-04 the student must choose a college; none is pre-selected" classname="e2e\validation.spec.ts" time="1.794">
+</testcase>
+<testcase name="Student sign-up form › VAL-05 malformed email and short name are rejected" classname="e2e\validation.spec.ts" time="2.243">
+</testcase>
+<testcase name="Student sign-up form › VAL-06 the OTP must be exactly 6 digits" classname="e2e\validation.spec.ts" time="2.655">
+</testcase>
+<testcase name="Event form › VAL-07 title boundary: 2 characters rejected, 3 accepted" classname="e2e\validation.spec.ts" time="2.758">
+</testcase>
+<testcase name="Event form › VAL-08 description boundary: 9 characters rejected, 10 accepted" classname="e2e\validation.spec.ts" time="2.773">
+</testcase>
+<testcase name="Event form › VAL-09 the form refuses a registration deadline after the event date" classname="e2e\validation.spec.ts" time="2.39">
+</testcase>
+<testcase name="Event form › VAL-10 required event fields show messages when left empty" classname="e2e\validation.spec.ts" time="2.294">
+</testcase>
+<testcase name="Other forms › VAL-11 admin application and super admin login validate their inputs" classname="e2e\validation.spec.ts" time="4.831">
+</testcase>
+<testcase name="Other forms › VAL-12 every form field has a label that is linked to it (accessible name)" classname="e2e\validation.spec.ts" time="1.468">
+</testcase>
+</testsuite>
+<testsuite name="e2e\workflows.spec.ts" timestamp="2026-11-30T15:00:29.079Z" hostname="webkit" tests="19" failures="0" skipped="0" time="55.684" errors="0">
+<testcase name="E2E-01 onboarding: admin applies → super admin approves → admin creates an event → students see it" classname="e2e\workflows.spec.ts" time="10.264">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="E2E-02 a student registers, the admin approves, the student sees &apos;approved&apos;" classname="e2e\workflows.spec.ts" time="5.926">
+<properties>
+<property name="slow" value="">
+</property>
+</properties>
+</testcase>
+<testcase name="E2E-03 the attendance count on the event page updates right after registering" classname="e2e\workflows.spec.ts" time="1.746">
+</testcase>
+<testcase name="E2E-04 approving a registration updates its status on screen without reloading" classname="e2e\workflows.spec.ts" time="1.869">
+</testcase>
+<testcase name="E2E-05 opening &apos;Edit&apos; and saving without changes keeps the event date and time" classname="e2e\workflows.spec.ts" time="2.287">
+</testcase>
+<testcase name="E2E-06 an admin edits an event; the database and the public page show the change" classname="e2e\workflows.spec.ts" time="2.626">
+</testcase>
+<testcase name="E2E-07 an admin deletes an event after confirming; it disappears everywhere" classname="e2e\workflows.spec.ts" time="1.843">
+</testcase>
+<testcase name="E2E-08 cancelling the delete confirmation keeps the event" classname="e2e\workflows.spec.ts" time="1.797">
+</testcase>
+<testcase name="E2E-09 a student bookmarks an event and finds it under &apos;Saved Events&apos;" classname="e2e\workflows.spec.ts" time="3.539">
+</testcase>
+<testcase name="E2E-10 a student who attended reviews the event and the review appears immediately" classname="e2e\workflows.spec.ts" time="2.397">
+</testcase>
+<testcase name="E2E-11 search and the upcoming/completed filter narrow the event list" classname="e2e\workflows.spec.ts" time="2.36">
+</testcase>
+<testcase name="E2E-19 searching for a college name lists that college&apos;s events" classname="e2e\workflows.spec.ts" time="1.883">
+</testcase>
+<testcase name="E2E-12 the category filter starts at &apos;All Categories&apos; and filters correctly" classname="e2e\workflows.spec.ts" time="1.991">
+</testcase>
+<testcase name="E2E-13 an admin downloads the registrations of an event as CSV" classname="e2e\workflows.spec.ts" time="1.864">
+</testcase>
+<testcase name="E2E-14 the super admin rejects an application and the applicant cannot log in" classname="e2e\workflows.spec.ts" time="3.689">
+</testcase>
+<testcase name="E2E-15 the super admin can suspend an active college admin from the console" classname="e2e\workflows.spec.ts" time="3.354">
+</testcase>
+<testcase name="E2E-16 &apos;Exit Platform &amp; Erase Data&apos; removes the college&apos;s data" classname="e2e\workflows.spec.ts" time="2.377">
+</testcase>
+<testcase name="E2E-17 a college page lists its upcoming and past events" classname="e2e\workflows.spec.ts" time="1.417">
+</testcase>
+<testcase name="E2E-18 an admin uploads gallery photos for a finished event and they appear on the event page" classname="e2e\workflows.spec.ts" time="2.455">
+</testcase>
+</testsuite>
+</testsuites>
